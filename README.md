@@ -2,6 +2,8 @@
 
 회사 PC와 집 PC에서 GitHub를 통해 이어서 개발하는 독립 게임 프로젝트.
 
+GitHub 저장소: https://github.com/YGseok/ProjectF
+
 ## 개발 범위
 
 모든 개발 파일은 각 PC의 ProjectF 폴더 안에서 관리한다. 다른 프로젝트 및 채팅과 기억이나 설정을 공유하지 않는다. 개발에 필요한 진행 상황은 이 저장소의 문서로 전달한다.
@@ -11,7 +13,13 @@
 ## 다른 PC에서 처음 시작할 때
 
 1. Git을 설치하고 이 프로젝트의 GitHub 저장소에 접근할 수 있는 계정으로 인증한다.
-2. GitHub 저장소의 Code 메뉴에서 주소를 복사해 원하는 상위 폴더에 복제한다. 복제 폴더 이름은 ProjectF로 지정한다. Sourcetree의 Clone 기능을 사용해도 된다.
+2. 원하는 상위 폴더에서 아래 명령으로 복제한다. Sourcetree의 Clone 기능에 같은 주소를 입력해도 된다. 이미 ProjectF를 복제한 PC에서는 이 단계를 반복하지 않는다.
+
+   ```powershell
+   git clone https://github.com/YGseok/ProjectF.git ProjectF
+   cd ProjectF
+   ```
+
 3. ProjectF 폴더를 개발 도구에서 열고 AGENTS.md와 docs/HANDOFF.md를 읽는다.
 4. 아래 설정을 해당 PC의 ProjectF 폴더에서 한 번 실행한다.
 
@@ -45,7 +53,7 @@ git commit -m "작업 내용 요약"
 git push
 ```
 
-push 성공을 확인한 뒤 다른 PC로 이동한다. commit은 현재 PC에 저장하며, 다른 PC에서 받으려면 push까지 완료해야 한다. GitHub 원격 저장소와 최초 업로드가 완료된 뒤 위 동기화 절차를 사용할 수 있다.
+push 성공을 확인한 뒤 다른 PC로 이동한다. commit은 현재 PC에 저장하며, 다른 PC에서 받으려면 push까지 완료해야 한다.
 
 ## 파일 관리
 
