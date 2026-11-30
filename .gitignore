@@ -25,3 +25,8 @@ Desktop.ini
 *~
 
 # Add engine-specific cache and build rules after choosing the engine.
+
+# Browser prototype build output and local tools
+/web/dist/
+/web/node_modules/
+/web/outputs/

@@ -1,5 +1,12 @@
 # 1세대 도트 리소스 검토 v01
 
+첫 플레이 테스트에는 아래 4종에 프리져·뮤를 추가한 6종을 사용한다. 기존 preview.html은 최초 4종 비교 자료로 유지한다. 게임 빌드가 이 폴더의 원본 PNG를 복사하며 출처·해시를 게임 결과물에도 포함한다.
+
+| 추가 파일 | 포켓몬 | 원본 URL | SHA-256 |
+| --- | --- | --- | --- |
+| 144-articuno.png | 프리져 | https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/144.png | 12CBBB7CFA7FE58E11D32DB562D62A8DD8A7D8E7FDCBDC54F6592EDEDC5D0D8E |
+| 151-mew.png | 뮤 | https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/151.png | 386875D88342A40B54DB6B3ED4BCE1085D4C57D29D5680A10C25F400327153EC |
+
 검토 페이지: [preview.html](preview.html). 브라우저에서 직접 열 수 있으며 서버나 패키지 설치가 필요 없다.
 
 ## 용도와 상태

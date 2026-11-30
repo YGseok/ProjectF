@@ -8,9 +8,30 @@ GitHub 저장소: https://github.com/YGseok/ProjectF
 
 모든 개발 파일은 각 PC의 ProjectF 폴더 안에서 관리한다. 다른 프로젝트 및 채팅과 기억이나 설정을 공유하지 않는다. 개발에 필요한 진행 상황은 이 저장소의 문서로 전달한다.
 
-카이로소프트 게임 같은 느낌으로 포켓몬 사파리존을 운영하는 경영 게임을 구상하고 있다. 현재 방향과 제안은 [게임 구상](docs/GAME_CONCEPT.md)에 기록한다. 게임 엔진과 개발 언어는 아직 정하지 않았다.
+카이로소프트 게임 같은 느낌으로 포켓몬 사파리존을 운영하는 경영 게임. PC 웹 첫 테스트는 Canvas 2D와 표준 JavaScript로 구현했다. 최초 방향은 [게임 구상](docs/GAME_CONCEPT.md), 현재 테스트 규칙은 [첫 테스트 기획서](docs/PLAYTEST_SPEC.md)에서 확인한다.
 
 후속 논의의 확정 사항과 미정 항목은 [게임 요소 정리](docs/GAME_ELEMENTS.md)에서 확인한다. [1세대 도트 검토 페이지](assets/reference/pokemon-gen1/preview.html)는 브라우저에서 로컬 파일로 열 수 있다.
+
+## 첫 테스트 실행
+
+비공개 웹 버전: [ProjectF 사파리](https://projectf-safari.afootturaco17.chatgpt.site). 기존 소유자 전용 접근을 유지한다. 로컬 버전과 저장 공간은 별개다.
+
+1. PC에 Node.js 22 이상과 Chrome을 준비한다. 외부 패키지 설치는 필요 없다.
+2. Windows에서는 ProjectF 폴더의 **Play-ProjectF.cmd**를 더블클릭한다. 또는 저장소 루트에서 아래 명령을 실행한다.
+
+   ```powershell
+   node web/tools/play.mjs
+   ```
+
+3. Chrome의 http://127.0.0.1:4173/ 에서 플레이한다. 새 서버를 실행한 콘솔은 닫지 않는다. 이미 같은 서버가 실행 중이면 재사용한다.
+4. 이름과 시작 환경을 골라 개장한다. 상단 **나무 선택**을 누른 뒤 지도에 표시된 노란 칸을 클릭한다. 이후 '지금 해볼 일' 안내를 따른다.
+
+- 저장은 브라우저별 localStorage에 보관하며 PC 간 자동 동기화하지 않는다. 구역 12개를 인접 조건으로 자유 확장하고, 각 부지 환경을 직접 선택한다.
+- 테스트 포켓몬은 1세대 6종. 나머지 세대 옵션은 후속 개발 항목이다.
+- 빌드만 실행: `node web/tools/build.mjs`. 서버만 실행: `node web/tools/serve.mjs`.
+- 자동 검증: `node --test web/tests/simulation.test.mjs`.
+- 포트 변경: 해당 PC의 실행 환경 변수 `PORT`에 다른 포트 지정. PC별 값은 커밋하지 않는다.
+- `web/dist/`, `web/node_modules/`, `web/outputs/`, `.local/`은 Git에서 제외한다. 소스·기획·리소스·검증 기록은 저장소에서 관리한다.
 
 ## 다른 PC에서 처음 시작할 때
 
