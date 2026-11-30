@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProjectF · 1세대 도트 검토</title>
+  <style>
+    :root { color-scheme: light; font-family: "Malgun Gothic", system-ui, sans-serif; color: #24382d; background: #f4f5ec; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1120px; margin: auto; padding: 48px 24px; }
+    .eyebrow { font-size: 12px; letter-spacing: .14em; font-weight: 700; color: #5d755c; }
+    h1 { margin: 12px 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -.05em; }
+    .intro { max-width: 760px; color: #56685a; line-height: 1.8; }
+    .tag { display: inline-block; margin: 12px 6px 24px 0; padding: 6px 11px; border: 1px solid #d2dccb; border-radius: 5px; font-size: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    article { border: 1px solid #d8dfd0; background: #fffef9; border-radius: 12px; overflow: hidden; }
+    .sprite-stage { min-height: 224px; display: grid; place-items: center; background: #e4edda; }
+    img { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .sprite-stage img { width: 192px; height: 192px; }
+    .info { padding: 18px; }
+    .number { font-size: 12px; color: #6b7b68; font-variant-numeric: tabular-nums; }
+    h2 { margin: 5px 0 16px; font-size: 19px; }
+    .original { display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 12px; color: #647360; }
+    .original img { width: 32px; height: 32px; flex: 0 0 auto; }
+    .habitat { margin-top: 24px; border: 1px solid #c8d9b6; border-radius: 12px; background: #bfd49d; padding: 22px; }
+    .habitat h2 { font-size: 16px; margin: 0 0 16px; }
+    .lineup { display: flex; align-items: end; justify-content: space-evenly; gap: 8px; min-height: 104px; }
+    .lineup img { width: 96px; height: 96px; }
+    .note { font-size: 13px; line-height: 1.9; color: #5c6b56; margin-top: 24px; }
+    a { color: #315e41; text-underline-offset: 3px; }
+    @media (max-width: 950px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { main { padding: 28px 16px; } .grid { grid-template-columns: 1fr; } .lineup { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">PROJECT F / ART DIRECTION 01</div>
+    <h1>작은 도트로 만나는 1세대</h1>
+    <p class="intro">사파리에 어울리는 크기와 알아보기 쉬운 실루엣을 확인하는 샘플입니다. 기존 메뉴 아이콘을 사용했으며, 새로 그린 시안은 아닙니다.</p>
+    <span class="tag">검토용 4종</span><span class="tag">원본 32 × 32</span><span class="tag">위 6배 확대 / 아래 3배 배치</span>
+    <section class="grid" aria-label="포켓몬별 원본과 확대 비교">
+      <article><div class="sprite-stage"><img src="001-bulbasaur.png" alt="이상해씨 도트 6배 확대"></div><div class="info"><span class="number">No.001</span><h2>이상해씨</h2><div class="original"><img src="001-bulbasaur.png" alt="이상해씨 원본 크기"><span>원본 크기 · 32 × 32</span></div></div></article>
+      <article><div class="sprite-stage"><img src="004-charmander.png" alt="파이리 도트 6배 확대"></div><div class="info"><span class="number">No.004</span><h2>파이리</h2><div class="original"><img src="004-charmander.png" alt="파이리 원본 크기"><span>원본 크기 · 32 × 32</span></div></div></article>
+      <article><div class="sprite-stage"><img src="007-squirtle.png" alt="꼬부기 도트 6배 확대"></div><div class="info"><span class="number">No.007</span><h2>꼬부기</h2><div class="original"><img src="007-squirtle.png" alt="꼬부기 원본 크기"><span>원본 크기 · 32 × 32</span></div></div></article>
+      <article><div class="sprite-stage"><img src="025-pikachu.png" alt="피카츄 도트 6배 확대"></div><div class="info"><span class="number">No.025</span><h2>피카츄</h2><div class="original"><img src="025-pikachu.png" alt="피카츄 원본 크기"><span>원본 크기 · 32 × 32</span></div></div></article>
+    </section>
+    <section class="habitat" aria-label="녹색 바탕 배치 비교">
+      <h2>녹색 바탕에서 크기 비교</h2>
+      <div class="lineup"><img src="001-bulbasaur.png" alt="이상해씨 3배"><img src="004-charmander.png" alt="파이리 3배"><img src="007-squirtle.png" alt="꼬부기 3배"><img src="025-pikachu.png" alt="피카츄 3배"></div>
+    </section>
+    <p class="note">아직 정하지 않은 것: 최종 사용 크기, 게임 화면 시점, 이동 방향·애니메이션, 첫 테스트의 등장 목록.<br>이 페이지는 오프라인 리소스 검토 자료입니다. 게임 실행 화면이나 배포된 테스트 버전이 아닙니다.<br>출처: <a href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a> · <a href="README.md">파일별 리소스 기록</a> · <a href="../../../docs/GAME_ELEMENTS.md">게임 요소 정리</a></p>
+  </main>
+</body>
+</html>

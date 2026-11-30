@@ -1,0 +1,9 @@
+Status: FAILED — built-in image_gen tool rejected output with moderation_blocked; no generated image was saved. No CLI/API fallback used.
+Purpose: exploratory visual-direction sheet, not final production assets.
+
+Use case: stylized-concept
+Asset type: ProjectF small pixel-art Pokemon visual-direction comparison sheet, v01. This is a concept sheet, not a production animation spritesheet.
+Primary request: Create a single transparent 2-by-2 comparison sheet of four Generation I Pokemon for a cozy Kairosoft-like safari management game. Top left Bulbasaur, top right Charmander, bottom left Squirtle, bottom right Pikachu. Each Pokemon appears exactly once, as a small full-body idle sprite.
+Style/medium: genuinely coarse low-resolution pixel art, chunky visible square pixels, simple cute compact proportions, dark colored one-pixel outline, limited clean palette and 2-3 shades per material. Aim at roughly 32-40 logical pixels per creature, displayed enlarged by nearest-neighbor into the sheet. Favor readable silhouettes over fine detail. No painterly texture or smooth vector curves.
+Composition/framing: transparent square canvas, four evenly spaced equal cells; each sprite centered and fully visible with generous transparent padding. Consistent slightly elevated three-quarter game camera, all facing down-right. Approximate equal visual scale, retaining characteristic anatomy. Bulbasaur has a green plant bulb and four legs; Charmander has a visible flame at the end of the tail; Squirtle has brown shell and curled tail; Pikachu has long black-tipped ears, red cheeks, lightning-bolt tail.
+Constraints: transparent background with actual alpha, no drawn checkerboard, no floor or scenery, no cast shadow outside the character, no frames, no text or numbers, no UI, no logos, no watermark, no other Pokemon, no alternate poses. Keep small game-sprite simplicity, not detailed portrait art.

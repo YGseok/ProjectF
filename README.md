@@ -10,6 +10,8 @@ GitHub 저장소: https://github.com/YGseok/ProjectF
 
 카이로소프트 게임 같은 느낌으로 포켓몬 사파리존을 운영하는 경영 게임을 구상하고 있다. 현재 방향과 제안은 [게임 구상](docs/GAME_CONCEPT.md)에 기록한다. 게임 엔진과 개발 언어는 아직 정하지 않았다.
 
+후속 논의의 확정 사항과 미정 항목은 [게임 요소 정리](docs/GAME_ELEMENTS.md)에서 확인한다. [1세대 도트 검토 페이지](assets/reference/pokemon-gen1/preview.html)는 브라우저에서 로컬 파일로 열 수 있다.
+
 ## 다른 PC에서 처음 시작할 때
 
 1. Git을 설치하고 이 프로젝트의 GitHub 저장소에 접근할 수 있는 계정으로 인증한다.
