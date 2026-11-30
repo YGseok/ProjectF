@@ -1,0 +1,27 @@
+# Secrets and machine-local environment
+.env
+.env.*
+!.env.example
+!.env.*.example
+/.secrets/
+/.local/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor user state
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*~
+
+# Add engine-specific cache and build rules after choosing the engine.

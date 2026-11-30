@@ -1,0 +1,56 @@
+# ProjectF
+
+회사 PC와 집 PC에서 GitHub를 통해 이어서 개발하는 독립 게임 프로젝트.
+
+## 개발 범위
+
+모든 개발 파일은 각 PC의 ProjectF 폴더 안에서 관리한다. 다른 프로젝트 및 채팅과 기억이나 설정을 공유하지 않는다. 개발에 필요한 진행 상황은 이 저장소의 문서로 전달한다.
+
+게임 엔진, 개발 언어와 게임 구성은 아직 정하지 않았다.
+
+## 다른 PC에서 처음 시작할 때
+
+1. Git을 설치하고 이 프로젝트의 GitHub 저장소에 접근할 수 있는 계정으로 인증한다.
+2. GitHub 저장소의 Code 메뉴에서 주소를 복사해 원하는 상위 폴더에 복제한다. 복제 폴더 이름은 ProjectF로 지정한다. Sourcetree의 Clone 기능을 사용해도 된다.
+3. ProjectF 폴더를 개발 도구에서 열고 AGENTS.md와 docs/HANDOFF.md를 읽는다.
+4. 아래 설정을 해당 PC의 ProjectF 폴더에서 한 번 실행한다.
+
+```powershell
+git config --local pull.ff only
+```
+
+Git 커밋 작성자 이름과 이메일은 각 PC에서 사용할 GitHub 계정에 맞게 설정한다. 현재 PC의 경로는 D:\Claude\ProjectF이며, 다른 PC에서는 경로가 달라도 된다.
+
+## 매번 작업을 시작할 때
+
+```powershell
+git status
+git pull --ff-only
+```
+
+진행 중인 로컬 변경이 있다면 먼저 확인한다. pull이 실패하면 원인을 해결한 뒤 작업을 이어간다. 최신 docs/HANDOFF.md에서 이전 PC의 완료 사항과 다음 작업을 확인한다.
+
+## 작업을 마치거나 PC를 바꿀 때
+
+1. 실행 및 변경에 필요한 검증을 한다.
+2. docs/HANDOFF.md에 완료 사항, 검증 결과, 다음 작업과 미해결 사항을 기록한다.
+3. 아래 명령으로 변경을 검토하고 저장한다. 커밋 메시지는 실제 작업 내용으로 바꾼다.
+
+```powershell
+git status
+git diff
+git add --all
+git diff --cached
+git commit -m "작업 내용 요약"
+git push
+```
+
+push 성공을 확인한 뒤 다른 PC로 이동한다. commit은 현재 PC에 저장하며, 다른 PC에서 받으려면 push까지 완료해야 한다. GitHub 원격 저장소와 최초 업로드가 완료된 뒤 위 동기화 절차를 사용할 수 있다.
+
+## 파일 관리
+
+- GitHub에는 소스 코드, 필요한 게임 리소스, 재현 가능한 프로젝트 설정과 문서를 올린다.
+- 인증 정보와 PC별 환경 설정, 임시 파일은 .gitignore로 제외한다.
+- 게임 엔진을 결정하면 캐시와 빌드 결과물 등 엔진별 제외 항목을 추가한다.
+- 대용량 리소스를 도입할 때는 업로드 전에 Git LFS 적용 여부를 결정하고 두 PC에 같은 구성을 적용한다.
+- PC를 번갈아 사용하는 동안에는 한 PC의 push를 완료한 뒤 다른 PC에서 pull한다.
