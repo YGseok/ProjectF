@@ -12,6 +12,8 @@ GitHub 저장소: https://github.com/YGseok/ProjectF
 
 후속 논의의 확정 사항과 미정 항목은 [게임 요소 정리](docs/GAME_ELEMENTS.md)에서 확인한다. [1세대 도트 검토 페이지](assets/reference/pokemon-gen1/preview.html)는 브라우저에서 로컬 파일로 열 수 있다.
 
+보트를 대체할 수영 표현 참고: [1~2세대 수영 NPC 비교](assets/reference/pokemon-swimming/preview.html), [원본·출처와 확인 범위](assets/reference/pokemon-swimming/README.md). 참고 자료 확보 단계이며 현재 게임은 아래의 v0.4 구현을 유지한다.
+
 ## 첫 테스트 실행
 
 비공개 웹 버전: [ProjectF 사파리](https://projectf-safari.afootturaco17.chatgpt.site). 기존 소유자 전용 접근을 유지한다. 로컬 버전과 저장 공간은 별개다.

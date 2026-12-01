@@ -1,0 +1,38 @@
+{
+  "retrieved": "2026-12-01",
+  "purpose": "1~2세대 수영 NPC 원본 참고. 게임 미반영",
+  "assets": [
+    {
+      "file": "gen1-swimmer.png",
+      "repository": "https://github.com/pret/pokered",
+      "commit": "1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7",
+      "sourcePath": "gfx/sprites/swimmer.png",
+      "url": "https://raw.githubusercontent.com/pret/pokered/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/gfx/sprites/swimmer.png",
+      "sha256": "59a8a4c60121d8bf10bc62fbe31f0fb930e9daf0a35e00b403eb28fa5b7e58dc"
+    },
+    {
+      "file": "gen2-swimmer-guy.png",
+      "repository": "https://github.com/pret/pokecrystal",
+      "commit": "96e5274b540c3b7f82be6622c18b6c419ea81f72",
+      "sourcePath": "gfx/sprites/swimmer_guy.png",
+      "url": "https://raw.githubusercontent.com/pret/pokecrystal/96e5274b540c3b7f82be6622c18b6c419ea81f72/gfx/sprites/swimmer_guy.png",
+      "sha256": "59a8a4c60121d8bf10bc62fbe31f0fb930e9daf0a35e00b403eb28fa5b7e58dc"
+    },
+    {
+      "file": "gen2-swimmer-girl.png",
+      "repository": "https://github.com/pret/pokecrystal",
+      "commit": "96e5274b540c3b7f82be6622c18b6c419ea81f72",
+      "sourcePath": "gfx/sprites/swimmer_girl.png",
+      "url": "https://raw.githubusercontent.com/pret/pokecrystal/96e5274b540c3b7f82be6622c18b6c419ea81f72/gfx/sprites/swimmer_girl.png",
+      "sha256": "4874aab4f96a8dd5934fc3c43b679e13200094b67564463681aa21427f66aa43"
+    },
+    {
+      "file": "gen2-surf.png",
+      "repository": "https://github.com/pret/pokecrystal",
+      "commit": "96e5274b540c3b7f82be6622c18b6c419ea81f72",
+      "sourcePath": "gfx/sprites/surf.png",
+      "url": "https://raw.githubusercontent.com/pret/pokecrystal/96e5274b540c3b7f82be6622c18b6c419ea81f72/gfx/sprites/surf.png",
+      "sha256": "3111dd3a27aab2e3ce8fd4577ec0a85d4d8d65e66e1960000d5c8b4971efbbe6"
+    }
+  ]
+}
