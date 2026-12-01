@@ -21,7 +21,7 @@ export function advanceExpedition(s,{rng,receive,notify}){
  if(--e.remaining>0)return;
  if(e.phase==='walk'){
   const chance=encounterChance(s,e);if(e.lureChecks>0)e.lureChecks--;
-  if(rng()>=chance){e.remaining=6;e.lastOutcome='흔적을 따라 계속 걷는 중…';return;}
+  if(rng()>=chance){e.remaining=6;e.lastOutcome=e.biome==='water'?'흔적을 따라 계속 수영하는 중…':'흔적을 따라 계속 걷는 중…';return;}
   e.target=choosePokemon(e,rng);e.targetLevel=e.level*5+Math.floor(rng()*5);e.encounters++;e.phase='encounter';e.remaining=3;e.lastOutcome=`Lv.${e.targetLevel} ${SPECIES[e.target].name} 조우!`;s.explorationReport.met={species:e.target,level:e.targetLevel,biome:e.biome,areaLevel:e.level};
   if(SPECIES[e.target].rare)notify(`희귀 포켓몬 조우: Lv.${e.targetLevel} ${SPECIES[e.target].name}`,'good');
  }else if(e.phase==='encounter'){e.phase='throw';e.remaining=3;e.lastOutcome='포획볼을 던졌어요!';

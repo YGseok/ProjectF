@@ -24,7 +24,7 @@ test('water and ground residents have distinct legal movement surfaces',()=>{
  assert.equal(pokemonCanEnter(p,1,0,0),false);assert.ok(pokemonCanEnter(p,7,0,0));assert.equal(pokemonCanEnter(p,7,3,0),false);assert.ok(pokemonCanEnter(p,1,3,0));
  for(let i=0;i<80;i++){step(p);for(const a of p.pokemon)assert.ok(pokemonCanEnter(p,a.species,a.x,a.y));}
 });
-test('nurse can use a rescue boat to retrieve a water patient and return to the center',()=>{
+test('nurse can swim to retrieve a water patient and return to the center',()=>{
  const p=park('water'),patient=p.pokemon.find(a=>a.species===7);p.pokemon=[patient];Object.assign(patient,{x:0,y:0,injured:true});let onWater=false,carried=false;
  for(let i=0;i<35;i++){advanceStaff(p,{rng:()=>0,notify:()=>{},earn:()=>{}});const nurse=p.staff[0];onWater ||=!humanCanEnter(p,nurse.x,nurse.y);carried ||=patient.transport;}
  assert.ok(onWater);assert.ok(carried);assert.equal(patient.injured,false);assert.equal(patient.transport,false);assert.deepEqual([patient.x,patient.y],[0,0]);assert.ok(humanCanEnter(p,p.staff[0].x,p.staff[0].y));

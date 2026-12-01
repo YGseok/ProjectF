@@ -8,11 +8,11 @@ export function makeStaff(s){
 }
 function walk(s,actor,to){
  if(actor.x===to.x&&actor.y===to.y)return true;
- const boat=!humanCanEnter(s,actor.x,actor.y)||actor.state!=='patrol'&&!humanCanEnter(s,to.x,to.y);
+ const swimming=!humanCanEnter(s,actor.x,actor.y)||actor.state!=='patrol'&&!humanCanEnter(s,to.x,to.y);
  const queue=[{x:actor.x,y:actor.y}],key=p=>p.x+','+p.y,seen=new Map([[key(actor),null]]);let found=null;
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p.x===to.x&&p.y===to.y){found=p;break;}
-  for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};if(!humanCanEnter(s,n.x,n.y,boat)||seen.has(key(n)))continue;seen.set(key(n),p);queue.push(n);}
+  for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};if(!humanCanEnter(s,n.x,n.y,swimming)||seen.has(key(n)))continue;seen.set(key(n),p);queue.push(n);}
  }
  if(!found)return false;const path=[];for(let p=found;p;p=seen.get(key(p)))path.unshift(p);
  const next=path[Math.min(facilityLevel(s,actor.kind==='nurse'?'center':'police')>=3?2:1,path.length-1)];actor.x=next.x;actor.y=next.y;return actor.x===to.x&&actor.y===to.y;

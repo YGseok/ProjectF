@@ -2,6 +2,7 @@ import {COLS,ROWS,TILE,BIOMES,zoneAt,bounds,road,terrain} from './data.js';
 import {canExpand} from './simulation.js';
 import {drawNpc,actorPose,prunePoses} from './npc.js';
 import {decks,isWater,isDeck} from './navigation.js';
+import {drawSwimmer} from './swimming.js';
 const noise=(x,y)=>(Math.imul(x+43,127)+Math.imul(y+31,199))>>>0;
 function rect(c,color,x,y,w,h){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}
 function tree(c,x,y,variant=0){
@@ -12,10 +13,7 @@ function tree(c,x,y,variant=0){
 function rock(c,x,y){rect(c,'#747e70',x+4,y+18,24,9);rect(c,'#969d86',x+6,y+12,20,12);rect(c,'#c0bba0',x+10,y+8,13,10);rect(c,'#d5ccb1',x+10,y+8,9,3);}
 function pond(c,x,y){rect(c,'#779c65',x+1,y+4,30,25);rect(c,'#4b9fa3',x+4,y+6,25,19);rect(c,'#76c3c2',x+7,y+8,18,3);rect(c,'#a9e1cf',x+16,y+19,9,2);}
 function deck(c,x,y){rect(c,'#5c5842',x,y+2,32,30);rect(c,'#bb9462',x,y,32,28);for(let n=0;n<5;n++)rect(c,n%2?'#9f774f':'#d1ab76',x+1,y+2+n*5,30,2);rect(c,'#72563b',x,y,2,28);rect(c,'#72563b',x+30,y,2,28);}
-function boat(c,x,y,width=47,rescue=false){
- c.save();c.translate(Math.round(x),Math.round(y));c.fillStyle='#30465a';c.beginPath();c.moveTo(0,8);c.lineTo(8,1);c.lineTo(width-10,1);c.lineTo(width,8);c.lineTo(width-10,18);c.lineTo(8,18);c.closePath();c.fill();
- rect(c,rescue?'#e7e8d1':'#a9bdc5',9,3,width-20,11);rect(c,rescue?'#d16c4e':'#4d7392',12,4,width-27,3);rect(c,'#6bb8c4',8,20,width-17,2);rect(c,'#344450',-3,8,6,5);c.restore();
-}
+function floatingPokemon(c,im,x,y,size=26){if(!im?.complete||!im.naturalWidth)return;c.save();c.beginPath();c.rect(x,y,size,size-6);c.clip();c.drawImage(im,x,y,size,size);c.restore();rect(c,'#abdce0',x+2,y+size-5,8,1);rect(c,'#abdce0',x+size-10,y+size-5,8,1);}
 function building(c,b,s){
   const x=b.x*TILE,y=b.y*TILE;
   if(b.type==='tree'){tree(c,x,y,1);return;}if(b.type==='pond'){if(isWater(s,b.x,b.y)){rect(c,'#236b7c',x+3,y+5,26,22);rect(c,'#6aa9a3',x+7,y+8,18,16);rect(c,'#d5c887',x+2,y+4,4,4);rect(c,'#d5c887',x+26,y+24,4,4);}else pond(c,x,y);return;}
@@ -41,12 +39,13 @@ function guest(c,g,pose,npcs,s,time){
 function staff(c,a,s,images,pose){
  const x=pose.x*TILE+8,y=pose.y*TILE-2,nurse=a.kind==='nurse';
  const px=Math.round(pose.x),py=Math.round(pose.y),afloat=isWater(s,px,py)&&!isDeck(s,px,py);
- if(afloat)boat(c,x-(nurse?23:13),y+20,nurse?77:47,nurse);
- rect(c,'#30463535',x,y+28,17,3);drawNpc(c,images.npcs,nurse?'nurse':'officer',x,y,pose);
- if(nurse){const im=images[113];if(im?.complete&&im.naturalWidth)c.drawImage(im,x-21,y+7,26,26);}
+ if(afloat)drawSwimmer(c,images.npcs,nurse?'nurse':'officer',x,y,pose);
+ else{rect(c,'#30463535',x,y+28,17,3);drawNpc(c,images.npcs,nurse?'nurse':'officer',x,y,pose);}
+ if(nurse){const im=images[113];if(afloat)floatingPokemon(c,im,x-21,y+10);else if(im?.complete&&im.naturalWidth)c.drawImage(im,x-21,y+7,26,26);}
  if(a.carryId!==null){
-  const patient=s.pokemon.find(p=>p.id===a.carryId),im=patient&&images[patient.species];rect(c,'#695b54',x+17,y+18,29,5);rect(c,'#f3e9df',x+15,y+10,33,10);rect(c,'#b65566',x+29,y+11,4,8);rect(c,'#313f3a',x+19,y+23,4,4);rect(c,'#313f3a',x+40,y+23,4,4);
-  if(im?.complete&&im.naturalWidth)c.drawImage(im,x+18,y-6,26,26);
+  const patient=s.pokemon.find(p=>p.id===a.carryId),im=patient&&images[patient.species];
+  if(afloat){c.strokeStyle='#f4e9d4';c.lineWidth=1;c.beginPath();c.moveTo(x+15,y+29);c.lineTo(x+24,y+29);c.stroke();c.strokeStyle='#f5e9d9';c.lineWidth=3;c.beginPath();c.ellipse(x+33,y+30,11,5,0,0,Math.PI*2);c.stroke();rect(c,'#d86b65',x+23,y+29,4,3);rect(c,'#d86b65',x+40,y+29,4,3);floatingPokemon(c,im,x+21,y+9,24);}
+  else{rect(c,'#695b54',x+17,y+18,29,5);rect(c,'#f3e9df',x+15,y+10,33,10);rect(c,'#b65566',x+29,y+11,4,8);rect(c,'#313f3a',x+19,y+23,4,4);rect(c,'#313f3a',x+40,y+23,4,4);if(im?.complete&&im.naturalWidth)c.drawImage(im,x+18,y-6,26,26);}
  }
 }
 export function draw(c,s,images,ui,time){
@@ -74,7 +73,7 @@ export function draw(c,s,images,ui,time){
   const actors=[...s.buildings.map(b=>({...b,kind:'building'})),...s.pokemon.filter(p=>!p.transport).map(p=>({...p,kind:'pokemon'})),...s.guests.map(g=>({...g,kind:'guest'})),...s.staff.map(a=>({...a,role:a.kind,kind:'staff'}))].sort((a,b)=>a.y-b.y);
   const actorKeys=new Set();for(const a of actors){
     if(a.kind==='building')building(c,a,s);
-    if(a.kind==='guest'||a.kind==='staff'){const key=a.kind+':'+(a.role||a.id);actorKeys.add(key);const pose=actorPose(s,key,a,time,ui);if(a.kind==='guest')guest(c,a,pose,images.npcs,s,ui.paused?s.time*1000:time);else staff(c,{...a,kind:a.role},s,images,pose);}
+    if(a.kind==='guest'||a.kind==='staff'){const key=a.kind+':'+(a.role||a.id);actorKeys.add(key);let pose=actorPose(s,key,a,time,ui);if(ui.paused)pose={...pose,time:s.time*1000,walking:false};if(a.kind==='guest')guest(c,a,pose,images.npcs,s,ui.paused?s.time*1000:time);else staff(c,{...a,kind:a.role},s,images,pose);}
     if(a.kind==='pokemon'){
       const x=a.x*TILE,y=a.y*TILE,water=isWater(s,a.x,a.y)&&!isDeck(s,a.x,a.y),clock=ui.paused?s.time*1000:time,bob=a.injured?0:Math.round(Math.sin(clock/450+a.id));
       if(water){rect(c,'#9ed5d280',x+5,y+25,23,2);rect(c,'#6bb7c0',x+9,y+29,15,1);}else rect(c,'#354c342e',x+7,y+26,20,4);const im=images[a.species];if(im?.complete&&im.naturalWidth)c.drawImage(im,x,y+bob,32,32);
@@ -82,7 +81,7 @@ export function draw(c,s,images,ui,time){
     }
   }
   if(s.wild){const b=bounds(s,s.wild.biome),im=images[s.wild.species];rect(c,'#fff2b8',b.x*32+20,b.y*32+55,42,42);if(im?.complete&&im.naturalWidth)c.drawImage(im,b.x*32+25,b.y*32+59,32,32);}
-  if(s.rocket){const x=s.rocket.x*32+8,y=s.rocket.y*32-2;if(isWater(s,s.rocket.x,s.rocket.y)&&!isDeck(s,s.rocket.x,s.rocket.y))boat(c,x-13,y+20);drawNpc(c,images.npcs,'rocket',x,y);}
+  if(s.rocket){const x=s.rocket.x*32+8,y=s.rocket.y*32-2;if(isWater(s,s.rocket.x,s.rocket.y)&&!isDeck(s,s.rocket.x,s.rocket.y))drawSwimmer(c,images.npcs,'rocket',x,y,{time:ui.paused?s.time*1000:time});else drawNpc(c,images.npcs,'rocket',x,y);}
   prunePoses(s,actorKeys);
   for(const biome of s.layout){
     const b=bounds(s,biome),x=b.x*32,y=b.y*32,owned=s.owned.includes(biome);

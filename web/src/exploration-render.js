@@ -1,5 +1,6 @@
 import {BIOMES} from './data.js';
 import {drawNpc} from './npc.js';
+import {drawSwimmer} from './swimming.js';
 export function drawExploration(c,s,images,time,previewBiome='forest'){
  const e=s.expedition,env=e?.biome||previewBiome,water=env==='water',clock=time/1000;
  c.imageSmoothingEnabled=false;c.clearRect(0,0,896,190);c.fillStyle=water?'#91d1df':'#b8d5c3';c.fillRect(0,0,896,190);
@@ -11,8 +12,8 @@ export function drawExploration(c,s,images,time,previewBiome='forest'){
   else{c.fillStyle=env==='mountain'?'#7e8975':'#477648';c.fillRect(x+20,50,35,43);c.fillRect(x+12,63,50,20);c.fillStyle='#759c58';c.fillRect(x+24,45,25,22);c.fillStyle='#cfbb8e';c.fillRect(x,142,112,18);}
  }
  const bob=e?.phase==='walk'?Math.round(Math.sin(clock*10)*2):0,hx=132,hy=100+bob;
- if(water){c.fillStyle='#a77c4c';c.fillRect(hx-10,hy+33,55,10);}
- drawNpc(c,images.npcs,'hero',hx,hy-22,{direction:'right',walking:e?.phase==='walk',time,scale:2});
+ if(water)drawSwimmer(c,images.npcs,'hero',hx,hy-15,{direction:'right',walking:e?.phase==='walk',time,scale:2});
+ else drawNpc(c,images.npcs,'hero',hx,hy-22,{direction:'right',walking:e?.phase==='walk',time,scale:2});
  if(e?.target&&['encounter','throw','escaped'].includes(e.phase)){
   const image=images[e.target],x=610+(e.phase==='escaped'?(4-e.remaining)*55:0);if(image?.complete&&image.naturalWidth)c.drawImage(image,x,87,70,70);
   if(e.phase==='encounter'){c.fillStyle='#fff6d6';c.fillRect(x+28,55,22,24);c.fillStyle='#a45734';c.font='bold 22px sans-serif';c.fillText('!',x+35,75);}

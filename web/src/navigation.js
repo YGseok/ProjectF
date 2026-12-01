@@ -17,7 +17,7 @@ export function decks(s){
  cache.set(s,{buildings:s.buildings,buildCount:s.buildings.length,owned:s.owned,plotCount:s.owned.length,terrains:s.terrains,tiles});return tiles;
 }
 export function isDeck(s,x,y){return decks(s).has(key(x,y));}
-export function humanCanEnter(s,x,y,boat=false){return x>=0&&x<COLS&&y>=0&&y<ROWS&&s.owned.includes(zoneAt(s,x,y))&&(boat||!isWater(s,x,y)||isDeck(s,x,y));}
+export function humanCanEnter(s,x,y,swimming=false){return x>=0&&x<COLS&&y>=0&&y<ROWS&&s.owned.includes(zoneAt(s,x,y))&&(swimming||!isWater(s,x,y)||isDeck(s,x,y));}
 export function pokemonCanEnter(s,id,x,y){
  if(x<0||x>=COLS||y<0||y>=ROWS||!s.owned.includes(zoneAt(s,x,y)))return false;
  if(s.buildings.some(b=>b.x===x&&b.y===y&&!['path','pond'].includes(b.type)))return false;
