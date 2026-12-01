@@ -1,0 +1,54 @@
+import {PUBLIC,facilityLevel,facilityInterval,bounds,zoneAt} from './data.js';
+
+const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+export function makeStaff(s){
+ const center=s.buildings.find(b=>b.type==='center'),police=s.buildings.find(b=>b.type==='police');
+ return [{kind:'nurse',x:center.x,y:center.y,state:'patrol',targetId:null,carryId:null,wait:0,destination:null},{kind:'officer',x:police.x,y:police.y,state:'patrol',targetId:null,carryId:null,wait:0,destination:null}];
+}
+function walk(s,actor,to){
+ if(actor.x===to.x&&actor.y===to.y)return true;
+ const queue=[{x:actor.x,y:actor.y}],key=p=>p.x+','+p.y,seen=new Map([[key(actor),null]]);let found=null;
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i];if(p.x===to.x&&p.y===to.y){found=p;break;}
+  for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};if(n.x<0||n.x>=28||n.y<0||n.y>=18||!s.owned.includes(zoneAt(s,n.x,n.y))||seen.has(key(n)))continue;seen.set(key(n),p);queue.push(n);}
+ }
+ if(!found)return false;const path=[];for(let p=found;p;p=seen.get(key(p)))path.unshift(p);
+ const next=path[Math.min(facilityLevel(s,actor.kind==='nurse'?'center':'police')>=3?2:1,path.length-1)];actor.x=next.x;actor.y=next.y;return actor.x===to.x&&actor.y===to.y;
+}
+function patrol(s,a,rng){
+ a.state='patrol';a.targetId=null;
+ if(a.wait>0){a.wait--;return;}
+ if(!a.destination){const plot=s.owned[Math.floor(rng()*s.owned.length)],b=bounds(s,plot);a.destination={x:b.x+1+Math.floor(rng()*5),y:b.y+1+Math.floor(rng()*4)};}
+ if(walk(s,a,a.destination)){a.destination=null;a.wait=3;}
+}
+export function advanceStaff(s,{rng,notify,earn}){
+ const nurse=s.staff.find(a=>a.kind==='nurse'),officer=s.staff.find(a=>a.kind==='officer'),center=s.buildings.find(b=>b.type==='center');
+ if(nurse&&center){
+  let patient=s.pokemon.find(p=>p.id===nurse.carryId);
+  if(patient&&(!patient.injured||!patient.transport)){nurse.carryId=null;nurse.targetId=null;nurse.state='patrol';patient.transport=false;patient=null;}
+  if(nurse.carryId!==null&&!patient){nurse.carryId=null;nurse.targetId=null;nurse.state='patrol';}
+  if(patient){
+   if(nurse.state==='healing'){
+    if(--nurse.wait<=0){patient.injured=false;patient.transport=false;patient.mood=85;notify(`간호순과 럭키가 치료를 마쳤어요. 포켓몬이 서식지로 돌아갑니다.`,'good');nurse.carryId=null;nurse.targetId=null;nurse.state='patrol';nurse.destination=null;}
+   }else if(walk(s,nurse,center)){nurse.state='healing';nurse.wait=facilityInterval(s,'center');}
+  }else{
+   let target=s.pokemon.find(p=>p.id===nurse.targetId&&p.injured&&!p.transport);
+   if(!target)target=s.pokemon.filter(p=>p.injured&&!p.transport).sort((a,b)=>distance(nurse,a)-distance(nurse,b))[0];
+   if(target){if(nurse.targetId!==target.id)notify('간호순과 럭키가 아픈 포켓몬에게 출동했어요.');nurse.state='seeking';nurse.targetId=target.id;nurse.destination=null;if(walk(s,nurse,target)){target.transport=true;nurse.carryId=target.id;nurse.state='return';notify('럭키와 함께 포켓몬을 들것에 태워 센터로 이송해요.');}}
+   else patrol(s,nurse,rng);
+  }
+ }
+ if(officer&&facilityLevel(s,'police')){
+  const sight=[5,8,12][facilityLevel(s,'police')-1];
+  const criminal=[...(s.rocket?[{id:'rocket',x:s.rocket.x,y:s.rocket.y}]:[]),...s.guests.filter(g=>g.offense)].filter(g=>g.id===officer.targetId||distance(officer,g)<=sight).sort((a,b)=>(a.id==='rocket'?-1:b.id==='rocket'?1:distance(officer,a)-distance(officer,b)))[0];
+  if(criminal){
+   if(officer.targetId!==criminal.id){officer.targetId=criminal.id;officer.wait=facilityInterval(s,'police');notify(s.rocket?'여경이 로켓단을 발견하고 추적해요.':'여경이 무법 손님을 발견하고 현장으로 출동해요.');}
+   officer.state='investigating';officer.destination=null;
+   if(walk(s,officer,criminal)&&--officer.wait<=0){
+    if(criminal.id==='rocket'){s.rocket=null;notify('여경이 현장에서 로켓단을 퇴치했어요.','good');}
+    else{if(criminal.offense==='trespass')earn(s,s.ticketPrice,'entry',criminal.x,criminal.y,'미납 입장료');criminal.offense=null;notify('여경이 무법 행위를 제지했어요.','good');}
+    officer.targetId=null;officer.state='patrol';officer.wait=0;
+   }
+  }else{officer.wait=0;patrol(s,officer,rng);}
+ }
+}

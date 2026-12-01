@@ -1,0 +1,160 @@
+{
+  "provider": "PokeAPI/sprites",
+  "repository": "https://github.com/PokeAPI/sprites",
+  "assets": [
+    {
+      "id": 1,
+      "name": "이상해씨",
+      "file": "001-bulbasaur.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/1.png",
+      "sha256": "c1691f74832b953bfbf7f89180f371ee6bd86f767c6082160f7815e480c7284d"
+    },
+    {
+      "id": 2,
+      "name": "이상해풀",
+      "file": "002-ivysaur.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/2.png",
+      "sha256": "1adeda6c542faa5c4177d7e5140e38f2ba7e5b1225afec428bb3b6beec17b07b"
+    },
+    {
+      "id": 3,
+      "name": "이상해꽃",
+      "file": "003-venusaur.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/3.png",
+      "sha256": "e8ebf31632963acc7acf7e1efd33cdf42e2ba9505a243f57376c4db544fdbfc4"
+    },
+    {
+      "id": 4,
+      "name": "파이리",
+      "file": "004-charmander.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/4.png",
+      "sha256": "99e7ff231d6f9027dc499e57b43969625847460b74b11cc14fa456e732eff7e5"
+    },
+    {
+      "id": 5,
+      "name": "리자드",
+      "file": "005-charmeleon.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/5.png",
+      "sha256": "fcba4873c675268c9cf2d5aa466c6a7386fd7d1779c8aaae660c83a3acf48efd"
+    },
+    {
+      "id": 6,
+      "name": "리자몽",
+      "file": "006-charizard.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/6.png",
+      "sha256": "5de4a0b7f9b5667e5da00442893d996e68732b9a226fa0afd7cbdf2fe73ce5df"
+    },
+    {
+      "id": 7,
+      "name": "꼬부기",
+      "file": "007-squirtle.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/7.png",
+      "sha256": "2effcdb356c44e3a4ed1545492b47b7d1f7dce89b04a60c541e49d306bd4a2dd"
+    },
+    {
+      "id": 8,
+      "name": "어니부기",
+      "file": "008-wartortle.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/8.png",
+      "sha256": "ce919a231e1b9d5dd1b732d2c262cd425deecc736f524db005088f9ded0fd65f"
+    },
+    {
+      "id": 9,
+      "name": "거북왕",
+      "file": "009-blastoise.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/9.png",
+      "sha256": "7f2218d190f1e9b43ddffac1fcd372e958bbf93e50599b900766e6470a5fcb63"
+    },
+    {
+      "id": 10,
+      "name": "캐터피",
+      "file": "010-caterpie.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/10.png",
+      "sha256": "4eb0c9264f946be8d2317959545a99743fd383c025f85fd474b48ffab846a945"
+    },
+    {
+      "id": 11,
+      "name": "단데기",
+      "file": "011-metapod.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/11.png",
+      "sha256": "f23cb678249c6655434084e67aa2d00f21bae9a39ae8ad78cd2a5eaea74cf32b"
+    },
+    {
+      "id": 12,
+      "name": "버터플",
+      "file": "012-butterfree.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/12.png",
+      "sha256": "5afce3779d88ad624486d21da8cab9e27c9e3af65b8707274f6db0e7aabdf6e5"
+    },
+    {
+      "id": 16,
+      "name": "구구",
+      "file": "016-pidgey.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/16.png",
+      "sha256": "b235764dddf1ae78cb3814048463e4a660932804792784563917c9e21b17c239"
+    },
+    {
+      "id": 17,
+      "name": "피죤",
+      "file": "017-pidgeotto.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/17.png",
+      "sha256": "c8721bca2554ae66e77d23b1284e1b4dfa3ade7e5c584b4aa910d211c89554df"
+    },
+    {
+      "id": 18,
+      "name": "피죤투",
+      "file": "018-pidgeot.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/18.png",
+      "sha256": "54a33c127b27de293139ac2f881c1e48807e1d2e8419d98afda4a177dc82f18b"
+    },
+    {
+      "id": 25,
+      "name": "피카츄",
+      "file": "025-pikachu.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/25.png",
+      "sha256": "5e083b3fe8032f844624a26aff98daf735c1f986b0ad674b8d2eadb21ff953cd"
+    },
+    {
+      "id": 26,
+      "name": "라이츄",
+      "file": "026-raichu.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/26.png",
+      "sha256": "d101013793fb34d248901d573d2da95bf9ae343d6ecc454631f20aa62e2ad9ec"
+    },
+    {
+      "id": 113,
+      "name": "럭키",
+      "file": "113-chansey.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/113.png",
+      "sha256": "e18b4ca919c5dea3c7fd8080f94eedf7151e3c533d0c63a86f153edfd6db91de"
+    },
+    {
+      "id": 129,
+      "name": "잉어킹",
+      "file": "129-magikarp.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/129.png",
+      "sha256": "d164def2fce625f414d1d3e24a9c757e11499da714bb532d5300453c8a8025f8"
+    },
+    {
+      "id": 130,
+      "name": "갸라도스",
+      "file": "130-gyarados.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/130.png",
+      "sha256": "16c763e4837e590cf6cd12385f8e743cec4f492f2dbffe9edd584a846539f424"
+    },
+    {
+      "id": 144,
+      "name": "프리져",
+      "file": "144-articuno.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/144.png",
+      "sha256": "12cbbb7cfa7fe58e11d32db562d62a8dd8a7d8e7fdcbdc54f6592ededc5d0d8e"
+    },
+    {
+      "id": 151,
+      "name": "뮤",
+      "file": "151-mew.png",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/icons/151.png",
+      "sha256": "386875d88342a40b54db6b3ed4bce1085d4c57d29d5680a10c25f400327153ec"
+    }
+  ]
+}

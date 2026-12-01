@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VERSION,BIOMES,SPECIES,zoneAt,terrain} from '../src/data.js';
+import {VERSION,BIOMES,SPECIES,zoneAt,terrain,facilityLevel,facilityInterval,upgradeCost} from '../src/data.js';
+import {advanceEcosystem,makeEcosystem} from '../src/ecosystem.js';
+import {createExpedition,advanceExpedition,encounterChance,captureChance,rareChance} from '../src/exploration.js';
 import {createPark,step,action,count,canCapture,capture,addPokemon,capacity,ecology,canExpand,inviteWild,startRocket,serialize,restore} from '../src/simulation.js';
 const park=(background='forest',seed=17)=>{const p=createPark('테스트',background,seed);p.rewards=[0,1,2,3,4];return p;};
 const build=(p,tool,x=2,y=2)=>action(p,'build',{tool,x,y});
@@ -8,9 +10,10 @@ test('capture rechecks healthy population and never removes the protected pair',
  const p=park();assert.equal(count(p,1),3);assert.equal(capture(p,1),true);assert.equal(capture(p,1),false);assert.equal(count(p,1),2);
  addPokemon(p,1);p.pokemon.find(a=>a.species===1).injured=true;assert.equal(canCapture(p,1),false);
 });
-test('failed purchases preserve funds; public facilities cannot be charged twice',()=>{
- const p=park();p.money=30;assert.equal(build(p,'center').ok,false);assert.equal(p.money,30);p.money=1000;
- assert.equal(build(p,'center').ok,true);assert.equal(p.money,760);assert.equal(build(p,'center',3,2).ok,false);assert.equal(p.money,760);
+test('public buildings are free defaults and failed purchases never charge funds',()=>{
+ const p=park();assert.equal(p.money,1800);assert.equal(p.buildings.length,3);assert.ok(['bill','police','center'].every(t=>facilityLevel(p,t)===1));
+ p.money=30;assert.equal(build(p,'center').ok,false);assert.equal(p.money,30);p.money=1000;
+ assert.equal(action(p,'upgrade',{facility:'center'}).ok,true);assert.equal(p.money,760);assert.equal(build(p,'center',3,2).ok,false);assert.equal(p.money,760);
  assert.equal(build(p,'tree',6,6).ok,false);assert.equal(build(p,'tree',20,2).ok,false);
 });
 test('expansion permits any adjacent plot, choosing its terrain, with escalating cost',()=>{
@@ -19,7 +22,7 @@ test('expansion permits any adjacent plot, choosing its terrain, with escalating
  assert.equal(action(p,'expand',{biome:p.layout[4],terrain:'coast'}).ok,true);assert.equal(p.money,780);assert.equal(p.owned.length,3);
 });
 test('all species can live in every starting background without theme restrictions',()=>{
- for(const biome of Object.keys(BIOMES)){const p=park(biome);for(const id of Object.keys(SPECIES)){if(p.pokemon.length===capacity(p,'plot-0'))p.buildings.push({type:'tree',x:2,y:2});assert.ok(addPokemon(p,Number(id),'plot-0'));}assert.equal(new Set(p.pokemon.map(a=>a.species)).size,6);}
+ for(const biome of Object.keys(BIOMES)){const p=park(biome);for(const id of Object.keys(SPECIES)){if(p.pokemon.length===capacity(p,'plot-0'))p.buildings.push({type:'tree',x:2,y:2});assert.ok(addPokemon(p,Number(id),'plot-0'));}assert.equal(new Set(p.pokemon.map(a=>a.species)).size,Object.keys(SPECIES).length);}
 });
 test('preferred inhabitants and nature facilities improve ecology',()=>{
  const p=park();const before=ecology(p,'plot-0');assert.equal(build(p,'tree').ok,true);assert.ok(ecology(p,'plot-0')>before);p.food=0;assert.ok(ecology(p,'plot-0')<before);
@@ -30,9 +33,9 @@ test('egg production requires known history and waits without consuming scarce r
  p.money=1000;const old=count(p,1);step(p,24);assert.equal(count(p,1),old+1);assert.equal(p.egg.remaining,24);assert.equal(p.food,food-2);
 });
 test('expedition result waits at capacity and is received exactly once after space opens',()=>{
- const p=park();while(p.pokemon.length<capacity(p,'plot-0'))addPokemon(p,1);p.expedition={biome:'forest',remaining:1,result:151};
+ const p=park();while(p.pokemon.length<capacity(p,'plot-0'))addPokemon(p,1);p.expedition={...createExpedition('forest',1),phase:'waiting',remaining:0,result:151,target:151};
  step(p);assert.equal(p.explorations,0);assert.equal(p.expedition.result,151);assert.equal(count(p,151),0);
- build(p,'tree');step(p);assert.equal(p.explorations,1);assert.equal(p.expedition,null);assert.equal(count(p,151),1);step(p,2);assert.equal(count(p,151),1);
+ build(p,'tree');step(p);assert.equal(p.explorations,1);assert.equal(p.expedition.phase,'caught');assert.equal(count(p,151),1);step(p,2);assert.equal(count(p,151),1);
 });
 test('wild visitors never join without explicit approval and rejection changes no population',()=>{
  const p=park();const before=p.pokemon.length;assert.equal(inviteWild(p,'plot-0'),true);assert.equal(p.pokemon.length,before);action(p,'wild',{accept:false});assert.equal(p.pokemon.length,before);assert.equal(p.wild,null);
@@ -43,10 +46,14 @@ test('wild approval at capacity preserves the offer; disabled visits cannot spaw
 });
 test('police defeat rocket before deadline; unopposed rocket steals only once',()=>{
  const p=park();build(p,'police');const n=p.pokemon.length;startRocket(p);step(p,5);assert.equal(p.rocket,null);assert.equal(p.pokemon.length,n);
- const q=park();q.guests=[];startRocket(q);step(q,20);assert.equal(q.rocket,null);assert.ok(q.logs.some(l=>l.text.includes('훔쳐갔어요')));const thefts=q.logs.filter(l=>l.text.includes('훔쳐갔어요')).length;step(q);assert.equal(q.logs.filter(l=>l.text.includes('훔쳐갔어요')).length,thefts);
+ const q=park();q.buildings=q.buildings.filter(b=>b.type!=='police');q.guests=[];startRocket(q);step(q,20);assert.equal(q.rocket,null);assert.ok(q.logs.some(l=>l.text.includes('훔쳐갔어요')));const thefts=q.logs.filter(l=>l.text.includes('훔쳐갔어요')).length;step(q);assert.equal(q.logs.filter(l=>l.text.includes('훔쳐갔어요')).length,thefts);
 });
-test('center restores injured individuals and they rejoin healthy population',()=>{
- const p=park();build(p,'center');p.pokemon[0].injured=true;assert.equal(count(p,1,true),2);step(p,8);assert.equal(p.pokemon.filter(a=>a.injured).length,0);assert.equal(canCapture(p,1),true);
+test('nurse and Chansey pick up, transport and treat an injured individual',()=>{
+ const p=park(),patient=p.pokemon[0];p.pokemon=[patient];patient.x=1;patient.y=3;patient.injured=true;
+ step(p);assert.equal(patient.transport,false);assert.equal(p.staff[0].state,'seeking');
+ step(p,3);assert.equal(patient.transport,true);assert.equal(p.staff[0].state,'return');
+ const w={version:VERSION,activeId:p.id,parks:[p]},resumed=restore(serialize(w)).parks[0];assert.equal(resumed.staff[0].carryId,patient.id);assert.equal(resumed.pokemon[0].transport,true);
+ step(p,4);assert.equal(p.staff[0].state,'healing');assert.equal(patient.injured,true);step(p,7);assert.equal(patient.injured,true);step(p);assert.equal(patient.injured,false);assert.equal(patient.transport,false);
 });
 test('recovery aid prevents a deadlock and cannot be claimed while operating normally',()=>{
  const p=park();assert.equal(action(p,'aid').ok,false);p.money=0;p.pokemon=[];assert.equal(action(p,'aid').ok,true);assert.equal(p.money,300);assert.equal(action(p,'aid').ok,false);assert.equal(action(p,'explore',{biome:'forest'}).ok,true);step(p,30);assert.ok(p.pokemon.length>0);
@@ -92,5 +99,65 @@ test('legacy four-environment saves migrate without losing funds, species, facil
  const p=park('coast');p.version=1;p.layout=['coast','forest','swamp','mountain'];p.owned=['coast','forest'];delete p.terrains;
  for(const a of p.pokemon)a.biome='coast';p.buildings=[{type:'police',x:2,y:2},{type:'tree',x:3,y:2}];p.expedition={biome:'mountain',remaining:12,result:null};p.money=2450;p.revenue=500;p.captures=2;
  const w=restore(JSON.stringify({version:1,activeId:p.id,parks:[p]})),q=w.parks[0];
- assert.equal(w.version,VERSION);assert.equal(q.layout.length,12);assert.equal(q.money,2450);assert.equal(q.pokemon.length,6);assert.equal(q.buildings.length,2);assert.equal(q.owned.length,2);assert.equal(q.expedition.remaining,12);assert.ok(q.pokemon.every(a=>zoneAt(q,a.x,a.y)===a.biome));assert.equal(q.income.entry,440);assert.equal(restore(serialize(w)).parks[0].money,2450);
+ assert.equal(w.version,VERSION);assert.equal(q.layout.length,12);assert.equal(q.money,2450);assert.equal(q.pokemon.length,6);assert.equal(q.buildings.length,4);assert.equal(q.owned.length,2);assert.equal(q.expedition.remaining,12);assert.ok(q.pokemon.every(a=>zoneAt(q,a.x,a.y)===a.biome));assert.equal(q.income.entry,440);assert.equal(restore(serialize(w)).parks[0].money,2450);
+});
+test('upgrades charge once, change actual production speed and stop at level three',()=>{
+ const p=park();p.money=1500;action(p,'egg',{species:1});assert.equal(p.egg.remaining,24);
+ assert.equal(action(p,'upgrade',{facility:'bill'}).ok,true);assert.equal(p.money,1200);assert.equal(facilityInterval(p,'bill'),18);assert.equal(p.egg.remaining,18);
+ assert.equal(action(p,'upgrade',{facility:'bill'}).ok,true);assert.equal(p.money,600);assert.equal(facilityInterval(p,'bill'),12);assert.equal(p.egg.remaining,12);
+ assert.equal(action(p,'upgrade',{facility:'bill'}).ok,false);assert.equal(p.money,600);assert.equal(upgradeCost(p,'bill'),null);
+ p.money=0;assert.equal(action(p,'upgrade',{facility:'police'}).ok,false);assert.equal(facilityLevel(p,'police'),1);assert.equal(p.money,0);
+});
+test('officer must travel to the offender and resolves actual guest offenses',()=>{
+ const p=park();p.guests=[{id:900,x:1,y:2,phase:'view',wait:99,path:[],step:0,species:1,plot:'plot-0',paid:true,offense:'harm',color:0}];
+ step(p);const officer=p.staff.find(a=>a.kind==='officer');assert.equal(officer.state,'investigating');assert.notEqual(officer.x,5);assert.equal(p.guests[0].offense,'harm');
+ step(p,10);assert.equal(p.guests.find(g=>g.id===900).offense,null);assert.ok(p.logs.some(l=>l.text.includes('여경이 무법 행위를 제지')));
+});
+test('evolution is an explicit choice and preserves identity, location and egg history',()=>{
+ const p=park(),a=p.pokemon.find(a=>a.species===1),id=a.id,plot=a.biome;
+ assert.equal(action(p,'evolve',{id}).ok,false);a.growth=60;assert.equal(a.species,1);assert.equal(action(p,'evolve',{id}).ok,true);assert.equal(a.species,2);assert.equal(a.id,id);assert.equal(a.biome,plot);assert.equal(a.growth,0);assert.ok(p.known.includes(1)&&p.known.includes(2));
+ a.growth=120;a.injured=true;assert.equal(action(p,'evolve',{id}).ok,false);assert.equal(a.species,2);a.injured=false;assert.equal(action(p,'evolve',{id}).ok,true);assert.equal(a.species,3);
+});
+test('stone evolution charges its resource cost atomically',()=>{
+ const p=park(),a=p.pokemon.find(a=>a.species===25);p.money=199;assert.equal(action(p,'evolve',{id:a.id}).ok,false);assert.equal(a.species,25);assert.equal(p.money,199);p.money=200;assert.equal(action(p,'evolve',{id:a.id}).ok,true);assert.equal(p.money,0);assert.equal(a.species,26);
+});
+test('natural food is consumed, resource shortage uses feed, and pollinators help plants',()=>{
+ const p=park(),before=p.ecosystems['plot-0'].plants;advanceEcosystem(p,()=>{});assert.ok(p.ecosystems['plot-0'].plants<before);assert.ok(p.ecosystems['plot-0'].insects>70);
+ p.ecosystems['plot-0']={plants:0,insects:0,aquatic:0};p.pokemon.forEach(a=>a.species=130);const food=p.food;advanceEcosystem(p,()=>{});assert.equal(p.food,food-1);
+ const q=park(),r=park();q.ecosystems['plot-0'].plants=20;r.ecosystems['plot-0'].plants=20;q.pokemon=[q.pokemon[0]];r.pokemon=[r.pokemon[0]];q.pokemon[0].species=12;advanceEcosystem(q,()=>{});advanceEcosystem(r,()=>{});assert.ok(q.ecosystems['plot-0'].plants>r.ecosystems['plot-0'].plants);
+});
+test('water is a distinct, repeatable biome with aquatic resources and matching inhabitants',()=>{
+ const p=park('water');assert.equal(p.background,'water');assert.ok(p.pokemon.every(a=>[7,129].includes(a.species)));assert.equal(p.ecosystems['plot-0'].plants,0);assert.equal(p.ecosystems['plot-0'].aquatic,100);assert.equal(action(p,'expand',{biome:'plot-1',terrain:'water'}).ok,true);assert.equal(terrain(p,'plot-1'),'water');
+});
+test('V2 migration adds missing defaults freely and keeps existing buildings and jobs',()=>{
+ const p=park();p.version=2;p.buildings=p.buildings.filter(b=>b.type==='bill');delete p.buildings[0].level;delete p.staff;delete p.ecosystems;const home={x:p.buildings[0].x,y:p.buildings[0].y};p.money=947;p.egg={species:1,remaining:13};
+ const w=restore(JSON.stringify({version:2,activeId:p.id,parks:[p]})),q=w.parks[0];assert.equal(q.money,947);assert.equal(q.buildings.length,3);assert.deepEqual({x:q.buildings[0].x,y:q.buildings[0].y},home);assert.equal(q.egg.remaining,13);assert.equal(q.staff.length,2);assert.equal(q.pokemon.length,6);assert.equal(restore(serialize(w)).parks[0].money,947);
+});
+test('emergency treatment releases a transported patient without leaving an invalid save',()=>{
+ const p=park(),a=p.pokemon[0];a.injured=true;a.transport=true;p.staff[0].carryId=a.id;p.staff[0].targetId=a.id;p.staff[0].state='return';assert.equal(action(p,'heal').ok,true);assert.equal(p.staff[0].carryId,null);assert.doesNotThrow(()=>restore(serialize({version:VERSION,activeId:p.id,parks:[p]})));
+});
+test('officer detects nearby offenses through patrol and upgrade increases detection range',()=>{
+ const p=park();p.guests=[{id:900,x:0,y:5,phase:'view',wait:99,path:[],step:0,species:1,plot:'plot-0',paid:true,offense:'harm',color:0}];step(p);assert.equal(p.staff[1].state,'patrol');assert.equal(p.guests[0].offense,'harm');action(p,'upgrade',{facility:'police'});step(p);assert.equal(p.staff[1].state,'investigating');
+});
+test('exploration probabilities respond independently to area, gear and temporary items',()=>{
+ const p=park(),low=createExpedition('forest',1),high=createExpedition('forest',5);assert.ok(rareChance(5)>rareChance(1));assert.ok(captureChance(p,high)<captureChance(p,low));const encounter=encounterChance(p,low),capture=captureChance(p,low);action(p,'gear',{gear:'boots'});assert.ok(encounterChance(p,low)>encounter);assert.equal(captureChance(p,low),capture);action(p,'gear',{gear:'balls'});assert.ok(captureChance(p,low)>capture);
+ high.lureChecks=3;high.specialBall=true;assert.ok(encounterChance(p,high)>encounterChance(p,{...high,lureChecks:0}));assert.ok(captureChance(p,high,true)>captureChance(p,{...high,specialBall:false},true));
+});
+test('exploration shows walking, encounter, throw, result and retains its latest encounter',()=>{
+ const p=park();p.expedition=createExpedition('forest',5);const e=p.expedition,received=[];const callbacks={rng:()=>0,notify:()=>{},receive:(id,level)=>{received.push({id,level});return true;}};
+ for(let i=0;i<6;i++)advanceExpedition(p,callbacks);assert.equal(e.phase,'encounter');assert.equal(e.targetLevel,25);assert.equal(p.explorationReport.met.level,25);assert.equal(SPECIES[e.target].rare,true);
+ for(let i=0;i<3;i++)advanceExpedition(p,callbacks);assert.equal(e.phase,'throw');for(let i=0;i<3;i++)advanceExpedition(p,callbacks);assert.equal(e.phase,'caught');assert.equal(p.explorationReport.resultKind,'caught');assert.equal(e.result,null);assert.equal(received.length,1);
+ for(let i=0;i<4;i++)advanceExpedition(p,callbacks);assert.equal(e.phase,'walk');assert.equal(e.target,null);assert.equal(p.explorationReport.met.species,received[0].id);assert.equal(p.explorationReport.resultKind,'caught');
+});
+test('exploration capture can fail, consumes prepared ball once and continues automatically',()=>{
+ const p=park();p.expedition={...createExpedition('forest',1),phase:'throw',target:1,targetLevel:5,remaining:1,specialBall:true};const e=p.expedition;advanceExpedition(p,{rng:()=>.999,notify:()=>{},receive:()=>true});assert.equal(e.phase,'escaped');assert.equal(e.specialBall,false);assert.equal(p.explorationReport.resultKind,'escaped');for(let i=0;i<4;i++)advanceExpedition(p,{rng:()=>.999,notify:()=>{},receive:()=>true});assert.equal(e.phase,'walk');
+});
+test('exploration items cannot be consumed twice or used without an active trip',()=>{
+ const p=park();action(p,'buy-item',{item:'lure'});assert.equal(p.items.lure,1);assert.equal(action(p,'use-item',{item:'lure'}).ok,false);assert.equal(p.items.lure,1);action(p,'explore',{biome:'water',level:2});assert.equal(action(p,'use-item',{item:'lure'}).ok,true);assert.equal(p.items.lure,0);assert.equal(p.expedition.lureChecks,3);action(p,'buy-item',{item:'lure'});assert.equal(action(p,'use-item',{item:'lure'}).ok,false);assert.equal(p.items.lure,1);
+});
+test('return preserves an already captured Pokemon when the safari is full',()=>{
+ const p=park();while(p.pokemon.length<capacity(p,'plot-0'))addPokemon(p,1);p.expedition={...createExpedition('water',2),phase:'waiting',remaining:0,result:129,resultLevel:14,target:129};action(p,'stop-explore');step(p);assert.ok(p.expedition);assert.equal(count(p,129),0);build(p,'tree');step(p);assert.equal(p.expedition,null);assert.equal(count(p,129),1);assert.equal(p.pokemon.find(a=>a.species===129).level,14);
+});
+test('V3 saves migrate jobs while preserving staff, upgrades, funds and injured individuals',()=>{
+ const p=park();p.version=3;delete p.gear;delete p.items;delete p.explorationReport;p.buildings.find(b=>b.type==='bill').level=2;p.pokemon[0].injured=true;p.expedition={biome:'forest',remaining:12,result:null};const w=restore(JSON.stringify({version:3,activeId:p.id,parks:[p]})),q=w.parks[0];assert.equal(q.money,1800);assert.equal(facilityLevel(q,'bill'),2);assert.equal(q.pokemon[0].injured,true);assert.equal(q.expedition.remaining,12);assert.equal(q.expedition.phase,'walk');assert.equal(q.gear.boots,1);assert.doesNotThrow(()=>restore(serialize(w)));
 });
