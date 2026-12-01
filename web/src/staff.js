@@ -1,4 +1,5 @@
 import {PUBLIC,SPECIES,facilityLevel,facilityInterval,bounds,zoneAt} from './data.js';
+import {humanCanEnter} from './navigation.js';
 
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export function makeStaff(s){
@@ -7,10 +8,11 @@ export function makeStaff(s){
 }
 function walk(s,actor,to){
  if(actor.x===to.x&&actor.y===to.y)return true;
+ const boat=!humanCanEnter(s,actor.x,actor.y)||actor.state!=='patrol'&&!humanCanEnter(s,to.x,to.y);
  const queue=[{x:actor.x,y:actor.y}],key=p=>p.x+','+p.y,seen=new Map([[key(actor),null]]);let found=null;
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p.x===to.x&&p.y===to.y){found=p;break;}
-  for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};if(n.x<0||n.x>=28||n.y<0||n.y>=18||!s.owned.includes(zoneAt(s,n.x,n.y))||seen.has(key(n)))continue;seen.set(key(n),p);queue.push(n);}
+  for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};if(!humanCanEnter(s,n.x,n.y,boat)||seen.has(key(n)))continue;seen.set(key(n),p);queue.push(n);}
  }
  if(!found)return false;const path=[];for(let p=found;p;p=seen.get(key(p)))path.unshift(p);
  const next=path[Math.min(facilityLevel(s,actor.kind==='nurse'?'center':'police')>=3?2:1,path.length-1)];actor.x=next.x;actor.y=next.y;return actor.x===to.x&&actor.y===to.y;
@@ -18,7 +20,8 @@ function walk(s,actor,to){
 function patrol(s,a,rng){
  a.state='patrol';a.targetId=null;
  if(a.wait>0){a.wait--;return;}
- if(!a.destination){const plot=s.owned[Math.floor(rng()*s.owned.length)],b=bounds(s,plot);a.destination={x:b.x+1+Math.floor(rng()*5),y:b.y+1+Math.floor(rng()*4)};}
+ if(a.destination&&!humanCanEnter(s,a.destination.x,a.destination.y))a.destination=null;
+ if(!a.destination){const plot=s.owned[Math.floor(rng()*s.owned.length)],b=bounds(s,plot),spots=[];for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)if(humanCanEnter(s,x,y))spots.push({x,y});a.destination=spots[Math.floor(rng()*spots.length)];if(!a.destination)return;}
  if(walk(s,a,a.destination)){a.destination=null;a.wait=3;}
 }
 export function advanceStaff(s,{rng,notify,earn}){

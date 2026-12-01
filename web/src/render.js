@@ -1,6 +1,7 @@
 import {COLS,ROWS,TILE,BIOMES,zoneAt,bounds,road,terrain} from './data.js';
 import {canExpand} from './simulation.js';
 import {drawNpc,actorPose,prunePoses} from './npc.js';
+import {decks,isWater,isDeck} from './navigation.js';
 const noise=(x,y)=>(Math.imul(x+43,127)+Math.imul(y+31,199))>>>0;
 function rect(c,color,x,y,w,h){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}
 function tree(c,x,y,variant=0){
@@ -10,10 +11,15 @@ function tree(c,x,y,variant=0){
 }
 function rock(c,x,y){rect(c,'#747e70',x+4,y+18,24,9);rect(c,'#969d86',x+6,y+12,20,12);rect(c,'#c0bba0',x+10,y+8,13,10);rect(c,'#d5ccb1',x+10,y+8,9,3);}
 function pond(c,x,y){rect(c,'#779c65',x+1,y+4,30,25);rect(c,'#4b9fa3',x+4,y+6,25,19);rect(c,'#76c3c2',x+7,y+8,18,3);rect(c,'#a9e1cf',x+16,y+19,9,2);}
-function building(c,b){
+function deck(c,x,y){rect(c,'#5c5842',x,y+2,32,30);rect(c,'#bb9462',x,y,32,28);for(let n=0;n<5;n++)rect(c,n%2?'#9f774f':'#d1ab76',x+1,y+2+n*5,30,2);rect(c,'#72563b',x,y,2,28);rect(c,'#72563b',x+30,y,2,28);}
+function boat(c,x,y,width=47,rescue=false){
+ c.save();c.translate(Math.round(x),Math.round(y));c.fillStyle='#30465a';c.beginPath();c.moveTo(0,8);c.lineTo(8,1);c.lineTo(width-10,1);c.lineTo(width,8);c.lineTo(width-10,18);c.lineTo(8,18);c.closePath();c.fill();
+ rect(c,rescue?'#e7e8d1':'#a9bdc5',9,3,width-20,11);rect(c,rescue?'#d16c4e':'#4d7392',12,4,width-27,3);rect(c,'#6bb8c4',8,20,width-17,2);rect(c,'#344450',-3,8,6,5);c.restore();
+}
+function building(c,b,s){
   const x=b.x*TILE,y=b.y*TILE;
-  if(b.type==='tree'){tree(c,x,y,1);return;}if(b.type==='pond'){pond(c,x,y);return;}
-  if(b.type==='feeder'){rect(c,'#614f39',x+7,y+14,20,12);rect(c,'#c39b58',x+5,y+10,24,6);rect(c,'#e3c280',x+8,y+10,18,2);rect(c,'#f3c85e',x+12,y+17,10,3);return;}
+  if(b.type==='tree'){tree(c,x,y,1);return;}if(b.type==='pond'){if(isWater(s,b.x,b.y)){rect(c,'#236b7c',x+3,y+5,26,22);rect(c,'#6aa9a3',x+7,y+8,18,16);rect(c,'#d5c887',x+2,y+4,4,4);rect(c,'#d5c887',x+26,y+24,4,4);}else pond(c,x,y);return;}
+  if(b.type==='feeder'){rect(c,'#614f39',x+7,y+14,20,12);rect(c,'#c39b58',x+5,y+10,24,6);rect(c,'#e3c280',x+8,y+10,18,2);if(s.food>0){rect(c,'#c67758',x+10,y+17,5,3);rect(c,'#e3bb5c',x+17,y+17,5,3);}return;}
   if(b.type==='path')return;
   rect(c,'#49653e',x+2,y+27,30,4);rect(c,'#dfdebc',x+4,y+8,25,21);rect(c,'#f6efd4',x+4,y+11,25,6);
   const roof={bill:'#816ac0',police:'#4f79ae',center:'#c45d62'}[b.type];rect(c,roof,x+1,y+5,31,8);rect(c,roof,x+6,y+1,21,9);
@@ -24,14 +30,18 @@ function building(c,b){
   if(b.type==='police'){rect(c,roof,x+15,y+6,4,5);rect(c,roof,x+16,y+11,2,1);}
   for(let i=0;i<(b.level||1);i++)rect(c,'#f4d579',x+8+i*6,y+27,3,2);
 }
-function guest(c,g,pose,npcs){
+function guest(c,g,pose,npcs,s,time){
   const x=pose.x*TILE+8,y=pose.y*TILE-2;
+  const target=g.phase==='view'&&s.pokemon.find(p=>p.id===g.watchId&&p.biome===g.plot&&!p.injured&&!p.transport);
+  if(target){const dx=target.x-g.x,dy=target.y-g.y;pose={...pose,direction:Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down',walking:false};}
   rect(c,'#40563a35',x+1,y+27,15,3);drawNpc(c,npcs,['boy','lass','camper','woman','youngster'][g.color%5],x,y,pose);
+  if(target&&g.viewDuration>=8&&g.wait>=2&&g.wait<=5){const cx=x+(pose.direction==='left'?-2:10),cy=y+18;rect(c,'#303b45',cx,cy,7,5);rect(c,'#8cbbbd',cx+2,cy+1,3,3);rect(c,'#d1d4bc',cx+5,cy,2,1);if(g.wait===3&&time%1000<120)rect(c,'#fff8e0',cx+5,cy-2,2,2);}
   if(g.offense){rect(c,'#b4464e',x+5,y+1,7,7);rect(c,'#fff5db',x+8,y+2,1,3);rect(c,'#fff5db',x+8,y+6,1,1);}
 }
 function staff(c,a,s,images,pose){
  const x=pose.x*TILE+8,y=pose.y*TILE-2,nurse=a.kind==='nurse';
- if(terrain(s,zoneAt(s,a.x,a.y))==='water')rect(c,'#b68a50',x-15,y+24,55,8);
+ const px=Math.round(pose.x),py=Math.round(pose.y),afloat=isWater(s,px,py)&&!isDeck(s,px,py);
+ if(afloat)boat(c,x-(nurse?23:13),y+20,nurse?77:47,nurse);
  rect(c,'#30463535',x,y+28,17,3);drawNpc(c,images.npcs,nurse?'nurse':'officer',x,y,pose);
  if(nurse){const im=images[113];if(im?.complete&&im.naturalWidth)c.drawImage(im,x-21,y+7,26,26);}
  if(a.carryId!==null){
@@ -41,6 +51,7 @@ function staff(c,a,s,images,pose){
 }
 export function draw(c,s,images,ui,time){
   c.imageSmoothingEnabled=false;c.clearRect(0,0,COLS*TILE,ROWS*TILE);
+  const surfaces=decks(s);
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const plot=zoneAt(s,x,y),biome=terrain(s,plot),b=BIOMES[biome],n=noise(x,y),px=x*TILE,py=y*TILE;
     rect(c,b.color,px,py,TILE,TILE);
@@ -48,7 +59,8 @@ export function draw(c,s,images,ui,time){
     else if(biome==='coast'&&x%7>=5&&!road(s,x,y)){rect(c,'#73b9c0',px,py,32,32);rect(c,'#a4d6cd',px+3,py+((n%4)*6+Math.floor(time/800)%3),18,2);}
     else if(biome==='swamp'&&n%7<2&&!road(s,x,y)){rect(c,'#6e9990',px+3,py+6,27,20);rect(c,'#a6bdb1',px+9,py+10,15,2);}
     else{rect(c,biome==='mountain'?'#a3a88d':'#7ca25d',px+4+n%17,py+6+n%13,2,3);rect(c,biome==='coast'?'#ceb97c':'#9cc27a',px+6+(n>>2)%19,py+4+(n>>1)%21,3,2);}
-    if(road(s,x,y)){if(biome==='water'){rect(c,'#f6d66a',px+2,py+17,4,4);rect(c,'#eff3e4',px+26,py+17,4,4);}else{rect(c,'#c8b790',px,py,32,32);rect(c,'#b5a47f',px,py,32,2);if(n%3===0)rect(c,'#dbc9a4',px+9,py+15,9,3);}}
+    if(surfaces.has(x+','+y))deck(c,px,py);
+    else if(road(s,x,y)){rect(c,'#c8b790',px,py,32,32);rect(c,'#b5a47f',px,py,32,2);if(n%3===0)rect(c,'#dbc9a4',px+9,py+15,9,3);}
     if(!road(s,x,y)&&!s.buildings.some(b=>b.x===x&&b.y===y)){
       if(biome==='forest'&&n%7===0)tree(c,px,py,n%2);
       if(biome==='swamp'&&n%13===0)tree(c,px,py,1);
@@ -61,16 +73,16 @@ export function draw(c,s,images,ui,time){
   rect(c,'#4a6345',107,112,8,6);rect(c,'#f4df94',107,112,2,2);rect(c,'#f4df94',113,116,2,2);
   const actors=[...s.buildings.map(b=>({...b,kind:'building'})),...s.pokemon.filter(p=>!p.transport).map(p=>({...p,kind:'pokemon'})),...s.guests.map(g=>({...g,kind:'guest'})),...s.staff.map(a=>({...a,role:a.kind,kind:'staff'}))].sort((a,b)=>a.y-b.y);
   const actorKeys=new Set();for(const a of actors){
-    if(a.kind==='building')building(c,a);
-    if(a.kind==='guest'||a.kind==='staff'){const key=a.kind+':'+(a.role||a.id);actorKeys.add(key);const pose=actorPose(s,key,a,time,ui);if(a.kind==='guest')guest(c,a,pose,images.npcs);else staff(c,{...a,kind:a.role},s,images,pose);}
+    if(a.kind==='building')building(c,a,s);
+    if(a.kind==='guest'||a.kind==='staff'){const key=a.kind+':'+(a.role||a.id);actorKeys.add(key);const pose=actorPose(s,key,a,time,ui);if(a.kind==='guest')guest(c,a,pose,images.npcs,s,ui.paused?s.time*1000:time);else staff(c,{...a,kind:a.role},s,images,pose);}
     if(a.kind==='pokemon'){
-      const x=a.x*TILE,y=a.y*TILE,bob=a.injured?0:Math.round(Math.sin(time/450+a.id));
-      rect(c,'#354c342e',x+7,y+26,20,4);const im=images[a.species];if(im?.complete&&im.naturalWidth)c.drawImage(im,x,y+bob,32,32);
+      const x=a.x*TILE,y=a.y*TILE,water=isWater(s,a.x,a.y)&&!isDeck(s,a.x,a.y),clock=ui.paused?s.time*1000:time,bob=a.injured?0:Math.round(Math.sin(clock/450+a.id));
+      if(water){rect(c,'#9ed5d280',x+5,y+25,23,2);rect(c,'#6bb7c0',x+9,y+29,15,1);}else rect(c,'#354c342e',x+7,y+26,20,4);const im=images[a.species];if(im?.complete&&im.naturalWidth)c.drawImage(im,x,y+bob,32,32);
       if(a.injured){rect(c,'#fff8ec',x+24,y+2,9,9);rect(c,'#c85b5d',x+28,y+3,1,7);rect(c,'#c85b5d',x+25,y+6,7,1);}
     }
   }
   if(s.wild){const b=bounds(s,s.wild.biome),im=images[s.wild.species];rect(c,'#fff2b8',b.x*32+20,b.y*32+55,42,42);if(im?.complete&&im.naturalWidth)c.drawImage(im,b.x*32+25,b.y*32+59,32,32);}
-  if(s.rocket){drawNpc(c,images.npcs,'rocket',s.rocket.x*32+8,s.rocket.y*32-2);}
+  if(s.rocket){const x=s.rocket.x*32+8,y=s.rocket.y*32-2;if(isWater(s,s.rocket.x,s.rocket.y)&&!isDeck(s,s.rocket.x,s.rocket.y))boat(c,x-13,y+20);drawNpc(c,images.npcs,'rocket',x,y);}
   prunePoses(s,actorKeys);
   for(const biome of s.layout){
     const b=bounds(s,biome),x=b.x*32,y=b.y*32,owned=s.owned.includes(biome);

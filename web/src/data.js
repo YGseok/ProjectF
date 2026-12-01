@@ -41,19 +41,14 @@ export const TOOLS = {
   path:{name:'산책로', cost:20, icon:'┄', description:'손님이 걸어 다니는 길'},
   tree:{name:'나무', cost:60, icon:'♣', description:'생태 +6 · 수용량 +2'},
   pond:{name:'작은 연못', cost:80, icon:'≈', description:'생태 +8 · 수용량 +2'},
-  feeder:{name:'먹이 시설', cost:100, icon:'▣', description:'생태 +8 · 수용량 +2'},
+  feeder:{name:'먹이 시설', cost:100, icon:'▣', description:'생태 +8 · 수용량 +2 · 먹이 부족 시 80으로 10개 자동 보충'},
   bill:{name:'이수재의 집', cost:300, icon:'⌂', description:'획득한 알을 선택해 반복 생산'},
   police:{name:'경찰서', cost:260, icon:'★', description:'범죄 예방 · 로켓단 자동 퇴치'},
   center:{name:'포켓몬 센터', cost:240, icon:'✚', description:'부상 개체를 자동 치료'}
 };
 export const PUBLIC = ['bill','police','center'];
-export const MISSIONS = [
- {name:'첫 손님 맞이', text:'누적 손님 5명', done:s=>s.visitors>=5},
- {name:'운영의 첫걸음', text:'공공건물 1회 업그레이드', done:s=>PUBLIC.some(t=>facilityLevel(s,t)>=2)},
- {name:'더 넓은 보금자리', text:'부지 1곳 확장', done:s=>s.owned.length>=2},
- {name:'탐사대의 귀환', text:'탐사 1회 완료', done:s=>s.explorations>=1},
- {name:'다채로운 사파리', text:'포켓몬 4종 보유', done:s=>new Set(s.pokemon.map(p=>p.species)).size>=4}
-];
+// Earlier saves retain their already-paid reward IDs; new play does not grant them.
+export const LEGACY_REWARD_COUNT=5;
 export function has(s,type){return s.buildings.some(b=>b.type===type);}
 export function facilityLevel(s,type){return s.buildings.find(b=>b.type===type)?.level||0;}
 export function facilityInterval(s,type){return {bill:[24,18,12],police:[5,3,1],center:[8,5,3]}[type]?.[Math.max(1,facilityLevel(s,type))-1]||0;}

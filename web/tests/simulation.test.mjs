@@ -5,8 +5,83 @@ import {advanceEcosystem,makeEcosystem} from '../src/ecosystem.js';
 import {createExpedition,advanceExpedition,encounterChance,captureChance,rareChance} from '../src/exploration.js';
 import {createPark,step,action,count,canCapture,capture,addPokemon,capacity,ecology,canExpand,inviteWild,startRocket,serialize,restore,log} from '../src/simulation.js';
 import {incomeRates,recordSale,trimSales,timelineEvents} from '../src/events.js';
+import {habitatAppeal,viewingIncome,visitDuration,chooseAttraction,arrivalInterval} from '../src/habitat.js';
+import {decks,isDeck,humanCanEnter,pokemonCanEnter} from '../src/navigation.js';
+import {advanceStaff} from '../src/staff.js';
 const park=(background='forest',seed=17)=>{const p=createPark('테스트',background,seed);p.rewards=[0,1,2,3,4];return p;};
 const build=(p,tool,x=2,y=2)=>action(p,'build',{tool,x,y});
+
+test('water boardwalks belong to the map and do not move with staff',()=>{
+ const p=park('water'),before=[...decks(p)].sort();assert.ok(isDeck(p,2,1));assert.ok(humanCanEnter(p,3,0));assert.equal(humanCanEnter(p,0,0),false);
+ p.staff[0].x=0;p.staff[0].y=0;assert.deepEqual([...decks(p)].sort(),before);assert.equal(isDeck(p,0,0),false);assert.ok(humanCanEnter(p,0,0,true));
+});
+test('ordinary water patrols and visitor routes stay on connected fixed surfaces',()=>{
+ const p=park('water');for(let i=0;i<120;i++){advanceStaff(p,{rng:()=>((i*17)%100)/100,notify:()=>{},earn:()=>{}});assert.ok(p.staff.every(a=>humanCanEnter(p,a.x,a.y)));}
+ for(let i=0;i<90;i++){step(p);assert.ok(p.guests.every(g=>humanCanEnter(p,g.x,g.y)));}
+});
+test('water and ground residents have distinct legal movement surfaces',()=>{
+ const p=park('water'),land=addPokemon(p,1),swimmer=p.pokemon.find(a=>a.species===7);assert.ok(isDeck(p,land.x,land.y));assert.equal(isDeck(p,swimmer.x,swimmer.y),false);
+ assert.equal(pokemonCanEnter(p,1,0,0),false);assert.ok(pokemonCanEnter(p,7,0,0));assert.equal(pokemonCanEnter(p,7,3,0),false);assert.ok(pokemonCanEnter(p,1,3,0));
+ for(let i=0;i<80;i++){step(p);for(const a of p.pokemon)assert.ok(pokemonCanEnter(p,a.species,a.x,a.y));}
+});
+test('nurse can use a rescue boat to retrieve a water patient and return to the center',()=>{
+ const p=park('water'),patient=p.pokemon.find(a=>a.species===7);p.pokemon=[patient];Object.assign(patient,{x:0,y:0,injured:true});let onWater=false,carried=false;
+ for(let i=0;i<35;i++){advanceStaff(p,{rng:()=>0,notify:()=>{},earn:()=>{}});const nurse=p.staff[0];onWater ||=!humanCanEnter(p,nurse.x,nurse.y);carried ||=patient.transport;}
+ assert.ok(onWater);assert.ok(carried);assert.equal(patient.injured,false);assert.equal(patient.transport,false);assert.deepEqual([patient.x,patient.y],[0,0]);assert.ok(humanCanEnter(p,p.staff[0].x,p.staff[0].y));
+});
+test('water construction adds fixed access and relocates swimmers out of its footprint',()=>{
+ const p=park('water'),fish=p.pokemon.find(a=>a.species===129);fish.x=0;fish.y=0;const id=fish.id;
+ assert.equal(build(p,'feeder',0,0).ok,true);assert.ok(isDeck(p,0,0));assert.ok(isDeck(p,1,0));assert.equal(fish.id,id);assert.equal(isDeck(p,fish.x,fish.y),false);assert.ok(pokemonCanEnter(p,fish.species,fish.x,fish.y));
+});
+test('loading old floating ground residents preserves the individual on a valid nearby deck',()=>{
+ const p=park('water'),a=addPokemon(p,1);a.x=0;a.y=0;const cash=p.money,copy=restore(serialize({version:VERSION,activeId:p.id,parks:[p]})).parks[0],resident=copy.pokemon.find(b=>b.id===a.id);
+ assert.equal(copy.money,cash);assert.equal(copy.pokemon.length,p.pokemon.length);assert.equal(resident.biome,a.biome);assert.ok(isDeck(copy,resident.x,resident.y));
+});
+
+test('herds, evolved residents and healthy care each create real visitor interest',()=>{
+ const p=park('water');p.pokemon=p.pokemon.filter(a=>a.species===7);p.pokemon=p.pokemon.slice(0,1);const basic=habitatAppeal(p,'plot-0'),basicIncome=viewingIncome(p,'plot-0');
+ p.pokemon[0].species=9;assert.ok(habitatAppeal(p,'plot-0')>basic);assert.ok(viewingIncome(p,'plot-0')>basicIncome);assert.ok(visitDuration(p,'plot-0')>4);
+ p.pokemon[0].nourishment=10;p.pokemon[0].mood=20;assert.ok(habitatAppeal(p,'plot-0')<basic);p.pokemon[0].injured=true;assert.equal(habitatAppeal(p,'plot-0'),0);
+ const herd=park('forest');herd.pokemon=[];for(let i=0;i<8;i++)addPokemon(herd,25);build(herd,'tree');assert.ok(habitatAppeal(herd,'plot-0')>=60);
+});
+test('guests prefer a healthy established habitat while every biome remains usable',()=>{
+ const p=park();p.money=10000;action(p,'expand',{biome:'plot-1',terrain:'water'});p.pokemon.forEach(a=>{a.nourishment=5;a.mood=5;});
+ const turtle=addPokemon(p,9,'plot-1');let seed=17,visits=0;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<300;i++)if(chooseAttraction(p,rng)?.id===turtle.id)visits++;
+ assert.ok(visits>260);const interval=arrivalInterval(p);turtle.injured=true;assert.ok(arrivalInterval(p)>=interval);
+ assert.equal(chooseAttraction(p,rng,['plot-0','plot-1']),null);
+});
+test('feeder restocking is paid once, needs residents, and cannot overdraw funds',()=>{
+ const p=park();build(p,'feeder');p.food=0;p.money=100;p.time=9;step(p);assert.equal(p.dayExpenses,180);assert.equal(p.money,20);assert.equal(p.food,10);
+ p.money=79;p.food=0;p.time=19;step(p);assert.equal(p.dayExpenses,180);assert.equal(p.money,79);assert.equal(p.food,0);
+ p.pokemon=[];p.money=100;p.time=29;step(p);assert.equal(p.money,100);
+});
+test('natural food can sustain breeding without bulk feed or a stock-only ecology penalty',()=>{
+ const p=park();p.pokemon=p.pokemon.filter(a=>a.species===1).slice(0,2);build(p,'tree');p.food=0;p.time=119;
+ step(p);assert.equal(count(p,1),3);assert.equal(p.food,0);assert.ok(p.ecosystems['plot-0'].plants<100);assert.ok(p.logs.some(a=>a.text.includes('자연 번식')));
+});
+test('a second habitat extends visits and guest routes remain serializable',()=>{
+ const p=park('water');p.money=10000;action(p,'expand',{biome:'plot-1',terrain:'water'});for(let i=0;i<3;i++)addPokemon(p,9,'plot-1');
+ let toured=false,photographed=false;
+ for(let i=0;i<170;i++){step(p);toured ||=p.guests.some(g=>g.visited.length===2);photographed ||=p.guests.some(g=>g.phase==='view'&&g.viewDuration>=8&&g.wait>=2&&g.wait<=5);assert.doesNotThrow(()=>JSON.stringify(p));}
+ assert.ok(toured);assert.ok(photographed);assert.ok(p.income.tips>0);
+});
+test('viewing and capture cannot charge for or remove a Pokemon in another plot',()=>{
+ const p=park();p.money=10000;action(p,'expand',{biome:'plot-1',terrain:'forest'});p.pokemon.forEach(a=>a.biome='plot-1');
+ const n=p.pokemon.length;assert.equal(capture(p,1,'plot-0'),false);assert.equal(p.pokemon.length,n);
+ p.guests=[{id:99,x:3,y:4,phase:'view',wait:1,plot:'plot-0',species:1,watchId:999,visited:['plot-0'],paid:true,offense:null}];p.time=1;step(p);assert.equal(p.income.tips,0);
+});
+test('operating milestones no longer create checklist reward money',()=>{
+ const p=createPark('자연스러운 운영','forest',17),start=p.money;step(p,90);
+ assert.ok(p.visitors>=5);assert.equal(p.money,start+p.revenue-p.dayExpenses);assert.equal(p.rewards.length,0);assert.ok(!p.logs.some(e=>e.text.includes('목표 달성')));
+});
+test('a raised turtle becomes an attraction whose business revenue funds adjacent expansion',()=>{
+ const p=createPark('연못 사파리','water',17);p.wildEnabled=false;p.pokemon=p.pokemon.filter(a=>a.species===7).slice(0,2);build(p,'pond',2,2);build(p,'feeder',4,2);const turtle=p.pokemon[0];
+ step(p,120);assert.ok(count(p,7)>=3);assert.equal(action(p,'evolve',{id:turtle.id}).ok,true);assert.equal(turtle.species,8);
+ step(p,120);assert.equal(action(p,'evolve',{id:turtle.id}).ok,true);assert.equal(turtle.species,9);assert.ok(habitatAppeal(p,'plot-0')>=60);assert.ok(p.income.tips>0);
+ const cash=p.money;assert.ok(cash>=450);assert.equal(action(p,'expand',{biome:'plot-1',terrain:'water'}).ok,true);assert.equal(p.money,cash-450);assert.equal(p.owned.length,2);assert.equal(p.rewards.length,0);
+ assert.doesNotThrow(()=>restore(serialize({version:VERSION,activeId:p.id,parks:[p]})));
+});
 
 test('rolling income uses simulated time, excludes grants and expires old sales',()=>{
  const p=park();p.time=10;capture(p,1);assert.equal(incomeRates(p).perSecond,3);assert.equal(incomeRates(p).perMinute,180);
@@ -61,7 +136,7 @@ test('all species can live in every starting background without theme restrictio
  for(const biome of Object.keys(BIOMES)){const p=park(biome);for(const id of Object.keys(SPECIES)){if(p.pokemon.length===capacity(p,'plot-0'))p.buildings.push({type:'tree',x:2,y:2});assert.ok(addPokemon(p,Number(id),'plot-0'));}assert.equal(new Set(p.pokemon.map(a=>a.species)).size,Object.keys(SPECIES).length);}
 });
 test('preferred inhabitants and nature facilities improve ecology',()=>{
- const p=park();const before=ecology(p,'plot-0');assert.equal(build(p,'tree').ok,true);assert.ok(ecology(p,'plot-0')>before);p.food=0;assert.ok(ecology(p,'plot-0')<before);
+ const p=park();const before=ecology(p,'plot-0');assert.equal(build(p,'tree').ok,true);const improved=ecology(p,'plot-0');assert.ok(improved>before);p.food=0;assert.equal(ecology(p,'plot-0'),improved);p.pokemon.forEach(a=>a.nourishment=20);assert.ok(ecology(p,'plot-0')<before);
 });
 test('egg production requires known history and waits without consuming scarce resources',()=>{
  const p=park();p.pokemon.splice(p.pokemon.findIndex(a=>a.species===1),1);build(p,'bill');assert.equal(action(p,'egg',{species:151}).ok,false);action(p,'egg',{species:1});
