@@ -5,13 +5,17 @@ import {drawExploration} from './exploration-render.js';
 import {ITEMS,gearCost,encounterChance,captureChance,rareChance,createExpedition} from './exploration.js';
 import {diet} from './ecosystem.js';
 import {icon,amount,RESOURCE_NAMES} from './icons.js';
+import {loadNpcs} from './npc.js';
+import {EVENT_TYPES,eventCategory,timelineEvents,incomeRates} from './events.js';
 
 const $=id=>document.getElementById(id),esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>n.toLocaleString('ko-KR'),KEY='projectf.safari.v1';
 let world=null,storageError=false,storageBlocked=false,paused=false,speed=1,budget=0,last=performance.now(),lastSave=0,toastTimer;
-const preview=createPark('나의 사파리','forest',42),ui={tab:'overview',biome:'plot-0',tool:null,hover:null,exploreBiome:'forest',exploreLevel:1};
+const preview=createPark('나의 사파리','forest',42),ui={tab:'overview',biome:'plot-0',tool:null,hover:null,exploreBiome:'forest',exploreLevel:1,timelineFilter:'all'};
+let timelineSignature='';
 const s=()=>world?.parks.find(p=>p.id===world.activeId)||preview;
 const images={};for(const id of Object.keys(SPECIES)){images[id]=new Image();images[id].src=sprite(id);images[id].onerror=()=>toast(`${SPECIES[id].name} 이미지를 불러오지 못했어요. 새로고침해주세요.`);}
+images.npcs=loadNpcs(()=>toast('NPC 이미지를 불러오지 못했어요. 새로고침해주세요.'));
 const canvas=$('world'),ctx=canvas.getContext('2d'),modal=$('modal');
 function resizeCanvas(){const width=canvas.getBoundingClientRect().width,ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(width*ratio);canvas.height=Math.round(width*18/28*ratio);ctx.setTransform(canvas.width/896,0,0,canvas.height/576,0,0);}
 new ResizeObserver(resizeCanvas).observe(canvas);resizeCanvas();
@@ -40,7 +44,7 @@ function parksModal(){
   openModal(`<div class="modal-kicker">YOUR SAFARI COLLECTION</div><h2>사파리 관리</h2><p>각 사파리를 자유롭게 꾸며보세요. 선택한 사파리만 시간이 흐르고, 자금과 포켓몬은 각각 보관돼요.</p>${world.parks.map(p=>`<div class="park-slot"><div><strong>${esc(p.name)}</strong><p>${Math.floor(p.time/DAY)+1}일차 · ${p.pokemon.length}마리 · 부지 ${p.owned.length}곳</p></div><button data-switch="${esc(p.id)}" ${p.id===world.activeId?'disabled':''}>${p.id===world.activeId?'운영 중':'이동'}</button></div>`).join('')}<div class="close-row"><button data-close>돌아가기</button><button class="primary" data-new-park ${world.parks.length>=4?'disabled':''}>새 사파리 만들기</button></div>`);
 }
 function helpModal(){openModal(`<div class="modal-kicker">A KEEPER’S FIELD NOTES</div><h2>사파리 운영 수첩</h2><ol><li><strong>첫 수익:</strong> 시간이 흐르면 손님이 자동 입장하고 관람·포획을 즐겨요. 종마다 건강한 2마리는 포획에서 보호해요.</li><li><strong>환경 꾸미기:</strong> 시설 탭에서 나무·연못을 고른 뒤 빈 땅을 클릭하세요. 좋아하는 환경과 충분한 먹이가 생태계를 건강하게 해요.</li><li><strong>자동 운영:</strong> 기본 제공되는 이수재의 집은 알을 재생산해요. 여경은 순찰과 추적을 하고, 간호순과 럭키는 부상 개체를 센터로 이송해 치료해요. 시설 탭에서 업그레이드할 수 있어요.</li><li><strong>새 식구:</strong> 탐사로 포켓몬을 확보하세요. 자연 번식도 일어나고, 좋은 생태계에는 야생 포켓몬이 찾아와요. 입주는 직접 허락할 수 있어요.</li><li><strong>확장:</strong> 맞닿은 구역을 누르고 원하는 환경을 선택해 구매하세요. 같은 환경도 반복해서 선택할 수 있어요. 포켓몬 탭에서 원하는 서식지로 옮길 수 있어요.</li></ol><div class="hint-card">상단에서 정지·배속·저장 가능. 시설 배치는 Esc로 취소해요. 창을 닫거나 다른 사파리로 이동하면 시간이 멈춰요.</div><div class="close-row"><button data-close class="primary wide">운영하러 돌아가기</button></div>`);}
-function creditsModal(){openModal(`<div class="modal-kicker">PROJECT F · PLAYTEST 0.2</div><h2>테스트 안내와 출처</h2><p>1세대 22종으로 운영 순환을 확인하는 테스트 버전이에요. 가격·확률·시간·생태 보너스는 테스트용 임시 규칙입니다.</p><p>포켓몬 이미지: <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI/sprites</a>의 기존 메뉴 아이콘. 새로 그린 이미지나 새 보행 프레임이 아니며, 위치 이동과 흔들림으로 표시합니다.</p><p>서식 환경 분류 참고: <a href="https://github.com/pagefaultgames/pokerogue/blob/beta/src/enums/biome-id.ts" target="_blank" rel="noopener noreferrer">포켓로그 공식 바이옴 목록</a>. 경영·생태 규칙은 ProjectF의 테스트 설계입니다.</p><p class="legal">저장은 현재 브라우저에 보관돼요. PC 간 동기화는 지원하지 않아요. 사파리는 최대 4개까지 별도로 만들 수 있어요.</p><button data-close class="primary wide">닫기</button>`);}
+function creditsModal(){openModal(`<div class="modal-kicker">PROJECT F · PLAYTEST 0.3</div><h2>테스트 안내와 출처</h2><p>1세대 22종으로 운영 순환을 확인하는 테스트 버전이에요. 가격·확률·시간·생태 보너스는 테스트용 임시 규칙입니다.</p><p>포켓몬 이미지: <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI/sprites</a>의 기존 메뉴 아이콘. 새로 그린 이미지나 새 보행 프레임이 아니며, 위치 이동과 흔들림으로 표시합니다.</p><p>손님·간호순·주인공·로켓단: <a href="https://github.com/pret/pokefirered/tree/master/graphics/object_events/pics/people" target="_blank" rel="noopener noreferrer">pret/pokefirered의 기존 NPC 도트</a>. 방향별 프레임을 사용해요. 간호순은 정지 프레임의 발 부분을 움직입니다. 여경은 같은 크기의 코드 기반 도트로 제작했어요.</p><p>서식 환경 분류 참고: <a href="https://github.com/pagefaultgames/pokerogue/blob/beta/src/enums/biome-id.ts" target="_blank" rel="noopener noreferrer">포켓로그 공식 바이옴 목록</a>. 경영·생태 규칙은 ProjectF의 테스트 설계입니다.</p><p class="legal">저장은 현재 브라우저에 보관돼요. PC 간 동기화는 지원하지 않아요. 사파리는 최대 4개까지 별도로 만들 수 있어요.</p><button data-close class="primary wide">닫기</button>`);}
 function moveModal(id){
  const p=s().pokemon.find(p=>p.id===Number(id));if(!p)return;
  openModal(`<div class="modal-kicker">A NEW HOME</div><h2>${SPECIES[p.species].name}의 서식지</h2><p>좋아하는 환경: ${SPECIES[p.species].likes.map(b=>BIOMES[b].name).join(' · ')}. 다른 환경에도 자유롭게 배치할 수 있어요.</p>${s().owned.map(b=>`<button class="building-option" data-move-id="${p.id}" data-move-biome="${b}" ${p.biome===b?'disabled':''}><span class="icon">${BIOMES[terrain(s(),b)].icon}</span><span><strong>${plotName(s(),b)}</strong><small>${population(s(),b).length} / ${capacity(s(),b)}마리 ${SPECIES[p.species].likes.includes(terrain(s(),b))?'· 선호 환경':''}</small></span><span class="price">${p.biome===b?'현재':'옮기기'}</span></button>`).join('')}<button data-close class="wide">돌아가기</button>`);
@@ -59,7 +63,17 @@ function guide(p){
 }
 function renderGuide(p){
  const g=guide(p);$('guide-strip').innerHTML=`<div class="guide-icon">✦</div><div><span class="overline">지금 해볼 일</span><h2>${g.title}</h2><p>${g.text}</p></div><button id="guide-action" class="primary">${g.action==='food'?icon('food')+' 먹이 +10 · '+amount('money',80):g.button}</button>`;
- $('income-strip').innerHTML=`<div class="sale-now"><span>${icon('money')} 방금 벌었어요</span><strong>${p.lastSale?esc(p.lastSale.label)+' +'+p.lastSale.amount:'손님을 기다리는 중'}</strong></div><div><span>${icon('money')} 오늘 매출</span><strong>+${num(p.dayIncome)}</strong></div><div><span>${icon('money')} 입장료 누적</span><strong>${num(p.income.entry)}</strong></div><div><span>${icon('money')} 관람 보너스 누적</span><strong>${num(p.income.tips)}</strong></div><div><span>${icon('money')} 포획 체험 누적</span><strong>${num(p.income.capture)}</strong></div><div><span>${icon('money')} 오늘 지출</span><strong>−${num(p.dayExpenses)}</strong></div>`;
+ const rates=incomeRates(p),rate=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:1,minimumFractionDigits:1});
+ $('income-strip').innerHTML=`<div class="income-rate"><span>초당 수입</span><strong aria-label="초당 수입 ${rate(rates.perSecond)}">${icon('money')} ${rate(rates.perSecond)}<small>/s</small></strong></div><div class="income-rate"><span>분당 수입</span><strong aria-label="분당 수입 ${rate(rates.perMinute)}">${icon('money')} ${rate(rates.perMinute)}<small>/m</small></strong></div><div><span>오늘 매출</span><strong>${icon('money')} +${num(p.dayIncome)}</strong></div><div><span>오늘 지출</span><strong>${icon('money')} −${num(p.dayExpenses)}</strong></div><p class="income-basis">게임 시간 · 최근 ${rates.elapsed<60?rates.elapsed+'초 집계 중':'60초 평균'} · 보상·지원금 제외</p>`;
+}
+function renderTimeline(p){
+ const entries=timelineEvents(p,ui.timelineFilter),signature=p.id+'|'+ui.timelineFilter+'|'+p.logs.length+'|'+p.logs[0]?.time+'|'+p.logs[0]?.text;
+ if(signature===timelineSignature)return;
+ const el=$('logs'),scroll=el.scrollTop,height=el.scrollHeight,samePark=timelineSignature.startsWith(p.id+'|'+ui.timelineFilter+'|');timelineSignature=signature;
+ $('timeline-count').textContent=`${entries.length}건 · 최근 순`;
+ document.querySelectorAll('[data-timeline-filter]').forEach(b=>{const active=b.dataset.timelineFilter===ui.timelineFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ el.innerHTML=entries.length?entries.map(e=>{const category=eventCategory(e),type=EVENT_TYPES[category],seconds=e.time%DAY;return `<article class="timeline-event event-${category} ${e.kind==='warn'?'event-warning':''}"><div class="event-symbol">${icon(type.icon)}</div><div class="event-copy"><div class="event-meta"><strong>${type.name}${e.kind==='warn'?' · 주의':''}</strong><time>${Math.floor(e.time/DAY)+1}일 ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</time></div><p>${esc(e.text)}</p></div></article>`;}).join(''):'<p class="timeline-empty">아직 이 분류의 사건이 없어요.</p>';
+ el.scrollTop=samePark&&scroll>8?scroll+el.scrollHeight-height:0;
 }
 function chooseExpansion(){const plot=s().layout.find(b=>canExpand(s(),b));if(plot){ui.biome=plot;ui.tool=null;ui.tab='overview';renderUi(true);}else toast('모든 부지를 열었어요. 원하는 환경과 포켓몬으로 꾸며보세요.');}
 function staffStatus(p,kind){const a=p.staff.find(a=>a.kind===kind);return ({patrol:'순찰 중',seeking:'부상 개체에게 이동 중',return:'럭키와 센터로 이송 중',healing:'센터에서 치료 중',investigating:'범죄자 추적·현장 처리 중'})[a.state];}
@@ -101,12 +115,14 @@ function renderUi(force=false){
  $('build-banner').hidden=!ui.tool;if(ui.tool)$('build-banner').querySelector('span').textContent=`${TOOLS[ui.tool].icon} ${TOOLS[ui.tool].name} · ${TOOLS[ui.tool].cost} · 빈 땅 클릭`;
  $('event-alerts').innerHTML=(p.rocket?`<div class="alert danger"><div><strong>로켓단 침입 · ${Math.max(0,p.rocket.deadline-p.time)}초 남음</strong>${has(p,'police')?'여경이 현장에서 로켓단을 추적하고 있어요.':'경찰서를 짓거나 긴급 출동으로 포켓몬을 지켜주세요.'}</div>${!has(p,'police')?'<button data-action="rescue">긴급 출동 · 120</button>':''}</div>`:'')+(p.wild?`<div class="alert wild-card"><img src="${sprite(p.wild.species)}" alt="${SPECIES[p.wild.species].name}"><div><strong>야생 ${SPECIES[p.wild.species].name}의 방문</strong>이 환경이 마음에 든대요. ${Math.max(0,p.wild.expires-p.time)}초 동안 기다려요.</div><div class="actions"><button data-wild="accept" class="primary">받아들이기</button><button data-wild="decline">돌려보내기</button></div></div>`:'');
  if(p.money<150&&!p.pokemon.some(a=>!a.injured))$('event-alerts').insertAdjacentHTML('beforeend','<div class="alert"><div><strong>다시 시작할 수 있어요</strong>치료나 탐사에 쓸 회복 지원금을 받아보세요.</div><button data-action="aid">운영 지원금 +300</button></div>');
- $('logs').innerHTML=p.logs.slice(0,6).map(a=>`<div class="log-row ${esc(a.kind)}"><time>${Math.floor(a.time/DAY)+1}일차</time><span>${esc(a.text)}</span></div>`).join('');
+ renderTimeline(p);
+ $('exploration-dock').classList.toggle('expedition-idle',!p.expedition);
  $('missions').innerHTML=MISSIONS.map((m,i)=>`<div class="mission ${p.rewards.includes(i)?'done':''}"><span class="check">${p.rewards.includes(i)?'✓':''}</span><span>${m.name}</span><small>${p.rewards.includes(i)?'완료':m.text}</small></div>`).join('');
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.hasAttribute('data-close')){closeModal();return;}
+ if(b.dataset.timelineFilter){ui.timelineFilter=b.dataset.timelineFilter;renderTimeline(s());return;}
  if(b.dataset.background){document.querySelector('[name=background]').value=b.dataset.background;document.querySelectorAll('[data-background]').forEach(a=>{a.classList.toggle('active',a===b);a.setAttribute('aria-pressed',String(a===b));});return;}
  if(b.id==='guide-action'){const g=guide(s());if(g.tool){ui.tool=g.tool;ui.tab='build';renderUi(true);}else if(g.tab==='explore'){showExploration();}else if(g.tab){ui.tab=g.tab;renderUi(true);}else if(g.expand)chooseExpansion();else if(g.action)execute(g.action);return;}
  if(b.hasAttribute('data-exploration-open')){showExploration();return;}
@@ -149,9 +165,9 @@ document.addEventListener('visibilitychange',()=>{save();last=performance.now();
 document.querySelectorAll('[data-resource-label]').forEach(el=>{const type=el.dataset.resourceLabel;el.insertAdjacentHTML('afterbegin',icon(type));});
 $('biome-legend').innerHTML=Object.values(BIOMES).map(b=>`<span><i class="biome-dot" style="background:${b.color}"></i>${b.name}</span>`).join('');
 try{const raw=localStorage.getItem(KEY);if(raw)world=restore(raw);}catch(error){storageBlocked=true;openModal(`<h2>저장 데이터를 확인해주세요</h2><p>기존 저장을 읽을 수 없어 자동 저장을 멈췄어요. 원래 데이터는 브라우저에 보존돼 있습니다.</p><p>${esc(error.message)}</p><div class="hint-card">아래 버튼으로 새로 시작하면 첫 저장 시 기존 데이터를 교체합니다.</div><button class="primary wide" data-reset-confirm>기존 저장을 교체하고 새로 시작</button>`);}
-if(world){ui.biome=s().owned[0];toast('사파리에 다시 오신 것을 환영해요.');}else if(!storageBlocked)newParkModal();renderUi(true);
+if(world){ui.biome=s().owned[0];}else if(!storageBlocked)newParkModal();renderUi(true);
 function loop(now){
  const dt=Math.min(1000,now-last);last=now;
  if(world&&!paused&&!modal.open&&document.visibilityState==='visible'){budget+=dt/1000*speed;let changed=false;while(budget>=1){step(s());budget-=1;changed=true;}if(changed)renderUi();if(now-lastSave>=5000){save();lastSave=now;}}
- draw(ctx,s(),images,ui,now);for(const el of exploreCanvases)drawExploration(el.getContext('2d'),s(),images,paused||modal.open?s().time*1000:now*speed,ui.exploreBiome);requestAnimationFrame(loop);
+ draw(ctx,s(),images,{...ui,paused:paused||modal.open,speed},now);for(const el of exploreCanvases)drawExploration(el.getContext('2d'),s(),images,paused||modal.open?s().time*1000:now*speed,ui.exploreBiome);requestAnimationFrame(loop);
 }requestAnimationFrame(loop);

@@ -3,9 +3,45 @@ import assert from 'node:assert/strict';
 import {VERSION,BIOMES,SPECIES,zoneAt,terrain,facilityLevel,facilityInterval,upgradeCost} from '../src/data.js';
 import {advanceEcosystem,makeEcosystem} from '../src/ecosystem.js';
 import {createExpedition,advanceExpedition,encounterChance,captureChance,rareChance} from '../src/exploration.js';
-import {createPark,step,action,count,canCapture,capture,addPokemon,capacity,ecology,canExpand,inviteWild,startRocket,serialize,restore} from '../src/simulation.js';
+import {createPark,step,action,count,canCapture,capture,addPokemon,capacity,ecology,canExpand,inviteWild,startRocket,serialize,restore,log} from '../src/simulation.js';
+import {incomeRates,recordSale,trimSales,timelineEvents} from '../src/events.js';
 const park=(background='forest',seed=17)=>{const p=createPark('테스트',background,seed);p.rewards=[0,1,2,3,4];return p;};
 const build=(p,tool,x=2,y=2)=>action(p,'build',{tool,x,y});
+
+test('rolling income uses simulated time, excludes grants and expires old sales',()=>{
+ const p=park();p.time=10;capture(p,1);assert.equal(incomeRates(p).perSecond,3);assert.equal(incomeRates(p).perMinute,180);
+ p.money=0;p.pokemon.forEach(a=>a.injured=true);action(p,'aid');assert.equal(incomeRates(p).income,30);
+ p.time=40;recordSale(p,90);recordSale(p,30);assert.equal(p.incomeWindow.sales.length,2);assert.equal(incomeRates(p).perSecond,3.75);
+ p.time=70;trimSales(p);assert.equal(incomeRates(p).income,120);assert.equal(incomeRates(p).perMinute,120);
+ p.time=100;trimSales(p);assert.equal(incomeRates(p).perSecond,0);assert.equal(p.incomeWindow.sales.length,0);
+});
+test('V4 migration preserves the park and starts collecting income without inventing history',()=>{
+ const p=park();p.time=900;p.version=4;delete p.incomeWindow;p.logs=[{time:890,text:'여경이 현장에서 로켓단을 퇴치했어요.',kind:'good'},{time:880,text:'7일차 결산 · 매출 +900',kind:'info'}];
+ const world={version:4,activeId:p.id,parks:[p]},restored=restore(JSON.stringify(world)).parks[0];
+ assert.equal(restored.money,p.money);assert.equal(restored.pokemon.length,p.pokemon.length);assert.deepEqual(restored.incomeWindow,{since:900,sales:[]});assert.equal(incomeRates(restored).perSecond,0);assert.equal(restored.logs.length,1);assert.equal(restored.logs[0].category,'security');
+ restored.time++;recordSale(restored,40);assert.equal(incomeRates(restored).perMinute,2400);
+});
+test('timeline excludes routine purchases and income but keeps changes in population and safety',()=>{
+ const p=park();p.logs=[];action(p,'buy-item',{item:'lure'});assert.equal(timelineEvents(p).length,0);
+ capture(p,1);assert.equal(timelineEvents(p)[0].category,'pokemon');assert.doesNotMatch(timelineEvents(p)[0].text,/\+30/);
+ startRocket(p);assert.equal(timelineEvents(p,'attention').length,1);assert.equal(timelineEvents(p,'security')[0].kind,'warn');
+ for(let i=0;i<140;i++)log(p,'운영 사건 '+i,'info','park');assert.equal(p.logs.length,120);
+});
+test('blocked egg production records the state transition once instead of once per tick',()=>{
+ const p=park();action(p,'egg',{species:1});p.money=0;step(p,3);
+ assert.equal(p.logs.filter(e=>e.category==='ecology'&&e.text.includes('알 생산 대기')).length,1);
+});
+test('income samples and event categories survive save/load and corrupt samples are rejected',()=>{
+ const p=park();p.time=20;capture(p,1);const w={version:VERSION,activeId:p.id,parks:[p]},copy=restore(serialize(w)).parks[0];
+ assert.deepEqual(incomeRates(copy),incomeRates(p));assert.equal(copy.logs[0].category,'pokemon');
+ p.incomeWindow.sales.push({time:21,amount:50});assert.throws(()=>restore(serialize(w)),/최근 수입/);
+});
+test('failed exploration and full habitat outcomes enter the timeline without logging ordinary walking',()=>{
+ const p=park(),events=[],notify=(text,kind)=>events.push({text,kind});p.expedition=createExpedition('forest',1);
+ advanceExpedition(p,{rng:()=>0,receive:()=>true,notify});assert.equal(events.length,0);
+ Object.assign(p.expedition,{phase:'throw',target:1,targetLevel:7,remaining:1});advanceExpedition(p,{rng:()=>.99,receive:()=>true,notify});assert.match(events.at(-1).text,/이상해씨 도주/);
+ Object.assign(p.expedition,{phase:'throw',target:1,remaining:1});advanceExpedition(p,{rng:()=>0,receive:()=>false,notify});assert.equal(p.expedition.phase,'waiting');assert.equal(events.at(-1).kind,'warn');assert.match(events.at(-1).text,/서식 공간/);
+});
 test('capture rechecks healthy population and never removes the protected pair',()=>{
  const p=park();assert.equal(count(p,1),3);assert.equal(capture(p,1),true);assert.equal(capture(p,1),false);assert.equal(count(p,1),2);
  addPokemon(p,1);p.pokemon.find(a=>a.species===1).injured=true;assert.equal(canCapture(p,1),false);
@@ -73,7 +109,7 @@ test('extended unattended simulations keep funds, food, ids and locations valid'
   const p=park(Object.keys(BIOMES)[seed%4],seed);build(p,'police');build(p,'center',4,2);step(p,1800);
   assert.ok(p.money>=0&&Number.isSafeInteger(p.money));assert.ok(p.food>=0);assert.equal(new Set(p.pokemon.map(a=>a.id)).size,p.pokemon.length);
   assert.ok(p.pokemon.every(a=>a.x>=0&&a.x<28&&a.y>=0&&a.y<18&&zoneAt(p,a.x,a.y)===a.biome));
-  assert.ok(p.logs.length<=40);assert.ok(p.rating>=0&&p.rating<=100);
+  assert.ok(p.logs.length<=120);assert.ok(p.rating>=0&&p.rating<=100);
  }
 });
 test('all twelve plots can be forest or coast; expansion has no mandatory order',()=>{

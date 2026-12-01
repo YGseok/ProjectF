@@ -1,4 +1,4 @@
-export const VERSION = 4;
+export const VERSION = 5;
 export const COLS = 28, ROWS = 18, TILE = 32, DAY = 120;
 export const BIOMES = {
   forest: {name:'숲', color:'#90b86a', dark:'#436e48', icon:'♣', description:'나무 사이를 누비는 포켓몬의 보금자리'},

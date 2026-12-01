@@ -1,4 +1,8 @@
 const shapes={
+ health:'<path d="M8 3h8v5h5v8h-5v5H8v-5H3V8h5Z" fill="#cf7287" stroke="#853e59" stroke-width="1.5"/>',
+ security:'<path d="m12 2 9 4v7c0 5-9 9-9 9S3 18 3 13V6Z" fill="#7494c4" stroke="#344e7b" stroke-width="2"/><path d="m12 6 2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1Z" fill="#eed27d"/>',
+ exploration:'<circle cx="12" cy="12" r="9" fill="#d5c9e4" stroke="#665281" stroke-width="2"/><path d="m16 6-2 8-8 4 3-9Z" fill="#8770ae"/><path d="m16 6-2 8-5-5Z" fill="#f2eaca"/>',
+ park:'<path d="M4 19V9l8-6 8 6v10Z" fill="#b1cbd2" stroke="#436777" stroke-width="2"/><path d="M10 20v-7h4v7" fill="#f3eccf"/>',
  lure:'<path d="M8 2h8v6l4 7v6H4v-6l4-7Z" fill="#b68ec7" stroke="#644478" stroke-width="2"/><path d="M8 2h8v4H8Z" fill="#d8ba72"/><path d="M7 15h10v4H7Z" fill="#e6caea"/>',
  captureBall:'<circle cx="12" cy="12" r="9" fill="#f5f2dc" stroke="#315778" stroke-width="2"/><path d="M3 12a9 9 0 0 1 18 0Z" fill="#6c93ce"/><path d="M3 12h18" stroke="#315778" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#e9d885" stroke="#315778" stroke-width="2"/>',
  money:'<circle cx="12" cy="12" r="9" fill="#e9bd4f" stroke="#805a12" stroke-width="2"/><path d="M12 6v12M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9" fill="none" stroke="#805a12" stroke-width="2"/>',

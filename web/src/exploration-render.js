@@ -1,4 +1,5 @@
 import {BIOMES} from './data.js';
+import {drawNpc} from './npc.js';
 export function drawExploration(c,s,images,time,previewBiome='forest'){
  const e=s.expedition,env=e?.biome||previewBiome,water=env==='water',clock=time/1000;
  c.imageSmoothingEnabled=false;c.clearRect(0,0,896,190);c.fillStyle=water?'#91d1df':'#b8d5c3';c.fillRect(0,0,896,190);
@@ -11,7 +12,7 @@ export function drawExploration(c,s,images,time,previewBiome='forest'){
  }
  const bob=e?.phase==='walk'?Math.round(Math.sin(clock*10)*2):0,hx=132,hy=100+bob;
  if(water){c.fillStyle='#a77c4c';c.fillRect(hx-10,hy+33,55,10);}
- c.fillStyle='#40503b';c.fillRect(hx+5,hy+26,9,16);c.fillRect(hx+22,hy+26,9,16);c.fillStyle='#f0c58c';c.fillRect(hx+4,hy+4,28,22);c.fillStyle='#d4ad63';c.fillRect(hx-2,hy,39,9);c.fillStyle='#f3dfa3';c.fillRect(hx+5,hy-7,25,12);c.fillStyle='#4e7958';c.fillRect(hx+2,hy+20,30,15);c.fillStyle='#7d6344';c.fillRect(hx-6,hy+17,10,20);c.fillStyle='#334b37';c.fillRect(hx+26,hy+12,4,4);
+ drawNpc(c,images.npcs,'hero',hx,hy-22,{direction:'right',walking:e?.phase==='walk',time,scale:2});
  if(e?.target&&['encounter','throw','escaped'].includes(e.phase)){
   const image=images[e.target],x=610+(e.phase==='escaped'?(4-e.remaining)*55:0);if(image?.complete&&image.naturalWidth)c.drawImage(image,x,87,70,70);
   if(e.phase==='encounter'){c.fillStyle='#fff6d6';c.fillRect(x+28,55,22,24);c.fillStyle='#a45734';c.font='bold 22px sans-serif';c.fillText('!',x+35,75);}

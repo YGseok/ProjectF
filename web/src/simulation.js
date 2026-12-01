@@ -3,13 +3,15 @@ import { VERSION, DAY, BIOMES, SPECIES, TOOLS, PUBLIC, MISSIONS, has, zoneAt, bo
 import {makeEcosystem,advanceEcosystem} from './ecosystem.js';
 import {makeStaff,advanceStaff} from './staff.js';
 import {ITEMS,gearCost,createExpedition,advanceExpedition} from './exploration.js';
+import {recordSale,trimSales,eventCategory,EVENT_TYPES} from './events.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
 function pick(s,list){return list[Math.floor(random(s)*list.length)];}
-export function log(s,text,kind='info'){s.logs.unshift({time:s.time,text,kind});s.logs.length=Math.min(s.logs.length,40);}
+export function log(s,text,kind='info',category='park'){if(category==='routine')return;s.logs.unshift({time:s.time,text,kind,category});s.logs.length=Math.min(s.logs.length,120);}
 function earn(s,amount,type,x,y,label){
   s.money+=amount;s.revenue+=amount;s.income[type]+=amount;s.dayIncome+=amount;s.lastSale={time:s.time,amount,label};
+  recordSale(s,amount);
   s.effects.push({x,y,amount,label,start:s.time,end:s.time+5});s.effects=s.effects.slice(-12);
 }
 function spend(s,amount){s.money-=amount;s.dayExpenses+=amount;}
@@ -26,7 +28,7 @@ function provideBuildings(s){
 export function createPark(name='나의 사파리',background='forest',seed=Date.now()>>>0){
   if(!BIOMES[background])background='forest';
   const s={version:VERSION,id:'park-'+seed+'-'+Math.random().toString(36).slice(2,6),name:name.trim().slice(0,24)||'나의 사파리',background,layout:Array.from({length:12},(_,i)=>'plot-'+i),terrains:{'plot-0':background},owned:['plot-0'],money:1800,food:16,time:0,seed,serial:1,pokemon:[],buildings:[],guests:[],visitors:0,captures:0,revenue:0,rating:75,logs:[],known:[],egg:null,eggWait:'',expedition:null,explorations:0,rocket:null,wild:null,wildEnabled:true,rewards:[],lastReport:null};
-  Object.assign(s,{ticketPrice:40,income:{entry:0,tips:0,capture:0},dayIncome:0,dayExpenses:0,lastSale:null,effects:[]});
+  Object.assign(s,{ticketPrice:40,income:{entry:0,tips:0,capture:0},incomeWindow:{since:0,sales:[]},dayIncome:0,dayExpenses:0,lastSale:null,effects:[]});
   provideBuildings(s);s.staff=makeStaff(s);s.ecosystems={'plot-0':makeEcosystem(background)};s.gear={boots:1,balls:1};s.items={lure:0,captureBall:0};s.explorationReport={met:null,result:'아직 결과가 없어요.',resultKind:'none'};
   const first={forest:1,swamp:1,coast:7,water:7,mountain:4}[background];
   for(const id of [first,first,first,...Array(3).fill(background==='water'?129:25)])addPokemon(s,id,'plot-0');
@@ -62,7 +64,7 @@ export function addPokemon(s,id,biome){
 export function capture(s,id){
   if(!canCapture(s,id))return false;
   const p=s.pokemon.find(p=>p.species===Number(id)&&!p.injured);s.pokemon.splice(s.pokemon.indexOf(p),1);
-  earn(s,30,'capture',p.x,p.y,'포획 성공');s.captures++;log(s,`${SPECIES[id].name}가 손님과 새 보금자리로 떠났어요. +30`,'good');return true;
+  earn(s,30,'capture',p.x,p.y,'포획 성공');s.captures++;log(s,`${SPECIES[id].name} 1마리가 손님과 새 보금자리로 떠났어요.`,'good','pokemon');return true;
 }
 export function action(s,type,args={}){
   const fail=message=>({ok:false,message});
@@ -73,7 +75,7 @@ export function action(s,type,args={}){
     if(s.buildings.some(b=>b.x===x&&b.y===y)||road(s,x,y))return fail('다른 빈 땅에 설치해주세요. 기존 산책로는 비워두세요.');
     if(PUBLIC.includes(tool))return fail('공공건물은 기본 제공돼요. 시설 탭에서 업그레이드해주세요.');
     if(s.money<t.cost)return fail('자금이 부족해요. 손님 수익을 기다려주세요.');
-    spend(s,t.cost);s.buildings.push({type:tool,x,y});log(s,`${TOOLS[tool].name} 건설 완료. −${t.cost}`,'good');
+    spend(s,t.cost);s.buildings.push({type:tool,x,y});log(s,`${TOOLS[tool].name} 건설 완료. −${t.cost}`,'good','routine');
   }else if(type==='upgrade'){
     if(!PUBLIC.includes(args.facility))return fail('업그레이드할 공공건물을 선택해주세요.');
     const cost=upgradeCost(s,args.facility);if(cost===null)return fail('이미 최고 레벨이에요.');
@@ -88,14 +90,14 @@ export function action(s,type,args={}){
     if(p.growth<e.growth)return fail('건강한 환경에서 조금 더 성장해야 해요.');
     if(s.money<(e.cost||0))return fail(`${e.item} 사용에 자금 ${e.cost}이 필요해요.`);
     if(e.cost)spend(s,e.cost);const name=SPECIES[p.species].name;p.species=e.to;p.growth=0;
-    if(!s.known.includes(e.to))s.known.push(e.to);log(s,`${name}가 ${SPECIES[e.to].name}로 진화했어요!`,'good');
+    if(!s.known.includes(e.to))s.known.push(e.to);log(s,`${name}가 ${SPECIES[e.to].name}로 진화했어요!`,'good','pokemon');
   }else if(type==='expand'){
     if(!canExpand(s,args.biome))return fail('보유 부지와 맞닿은 구역부터 확장할 수 있어요.');
     if(!BIOMES[args.terrain])return fail('새 부지의 환경을 골라주세요.');
     const cost=expansionCost(s);if(s.money<cost)return fail(`확장에 ${cost}이 필요해요.`);
     spend(s,cost);s.owned.push(args.biome);s.terrains[args.biome]=args.terrain;s.ecosystems[args.biome]=makeEcosystem(args.terrain);log(s,`${plotName(s,args.biome)} 개방! 원하는 포켓몬을 배치해보세요.`,'good');
   }else if(type==='food'){
-    if(s.money<80)return fail('먹이 10개 구매에 80이 필요해요.');spend(s,80);s.food+=10;log(s,'먹이 10개를 보충했어요. −80');
+    if(s.money<80)return fail('먹이 10개 구매에 80이 필요해요.');spend(s,80);s.food+=10;log(s,'먹이 10개를 보충했어요.','good','ecology');
   }else if(type==='egg'){
     if(!has(s,'bill'))return fail('이수재의 집을 먼저 건설해주세요.');
     if(args.species===null){s.egg=null;s.eggWait='';return {ok:true,message:'알 생산을 중지했어요.'};}
@@ -105,7 +107,7 @@ export function action(s,type,args={}){
     if(s.expedition)return fail('탐사대가 이미 활동 중이에요.');
     const level=Number(args.level||1);if(!BIOMES[args.biome]||!Number.isInteger(level)||level<1||level>5)return fail('목적지와 지역 레벨 1~5를 골라주세요.');
     if(s.money<150*level)return fail(`탐사비 자금 ${150*level}이 필요해요.`);
-    spend(s,150*level);s.expedition=createExpedition(args.biome,level);log(s,`${BIOMES[args.biome].name} Lv.${level} 자동 탐사 출발! 하단에서 조우·포획 과정을 볼 수 있어요.`);
+    spend(s,150*level);s.expedition=createExpedition(args.biome,level);log(s,`${BIOMES[args.biome].name} Lv.${level} 자동 탐사 출발.`,'info','exploration');
   }else if(type==='stop-explore'){
     if(!s.expedition)return fail('진행 중인 탐사가 없어요.');
     const e=s.expedition;if(e.result!==null){e.returning=true;e.phase='waiting';}else{e.phase='return';e.remaining=6;e.target=null;e.returning=true;e.lastOutcome='사파리로 돌아가는 중이에요.';}
@@ -115,12 +117,12 @@ export function action(s,type,args={}){
     spend(s,cost);s.gear[args.gear]++;log(s,`${args.gear==='boots'?'탐사화':'포획 도구'} Lv.${s.gear[args.gear]} 업그레이드 완료.`,'good');
   }else if(type==='buy-item'){
     const item=ITEMS[args.item];if(!item)return fail('소모품을 선택해주세요.');if(s.money<item.cost)return fail(`소모품 구매에 자금 ${item.cost}이 필요해요.`);
-    spend(s,item.cost);s.items[args.item]++;log(s,`${item.name} 1개 구매.`);
+    spend(s,item.cost);s.items[args.item]++;
   }else if(type==='use-item'){
     const e=s.expedition;if(!e||e.returning)return fail('탐사 진행 중에 사용할 수 있어요.');if(!ITEMS[args.item]||s.items[args.item]<1)return fail('보유한 소모품이 없어요.');
     if(args.item==='lure'){if(e.lureChecks>0)return fail('유인향이 아직 적용 중이에요.');e.lureChecks=3;}
     else{if(e.specialBall)return fail('특수 포획볼이 이미 준비돼 있어요.');e.specialBall=true;}
-    s.items[args.item]--;log(s,`${ITEMS[args.item].name} 사용! ${args.item==='lure'?'다음 조우 판정 3회':'다음 포획 1회'} 확률이 올라가요.`,'good');
+    s.items[args.item]--;log(s,`${ITEMS[args.item].name} 사용! ${args.item==='lure'?'다음 조우 판정 3회':'다음 포획 1회'} 확률이 올라가요.`,'good','exploration');
   }else if(type==='move'){
     const p=s.pokemon.find(p=>p.id===Number(args.id));if(!p||!s.owned.includes(args.biome))return fail('개체와 보유 구역을 확인해주세요.');
     if(p.biome===args.biome)return fail('이미 이 구역에서 살고 있어요.');
@@ -128,14 +130,14 @@ export function action(s,type,args={}){
     const b=bounds(s,args.biome);p.biome=args.biome;p.x=b.x+2;p.y=b.y+2;log(s,`${SPECIES[p.species].name}를 ${plotName(s,args.biome)} 구역으로 옮겼어요.`);
   }else if(type==='rescue'){
     if(!s.rocket)return fail('현재 로켓단이 없어요.');if(s.money<120)return fail('긴급 출동에 120이 필요해요.');
-    spend(s,120);s.rocket=null;log(s,'긴급 출동으로 로켓단을 쫓아냈어요. −120','good');
+    spend(s,120);s.rocket=null;log(s,'긴급 출동으로 로켓단을 쫓아냈어요.','good','security');
   }else if(type==='heal'){
     const p=s.pokemon.find(p=>p.injured);if(!p)return fail('모두 건강해요.');if(s.money<60)return fail('응급 치료에 60이 필요해요.');
-    spend(s,60);p.injured=false;p.transport=false;p.mood=85;const nurse=s.staff.find(a=>a.carryId===p.id);if(nurse){nurse.carryId=null;nurse.targetId=null;nurse.state='patrol';nurse.wait=0;nurse.destination=null;}log(s,`${SPECIES[p.species].name} 응급 치료 완료. −60`,'good');
+    spend(s,60);p.injured=false;p.transport=false;p.mood=85;const nurse=s.staff.find(a=>a.carryId===p.id);if(nurse){nurse.carryId=null;nurse.targetId=null;nurse.state='patrol';nurse.wait=0;nurse.destination=null;}log(s,`${SPECIES[p.species].name} 응급 치료 완료.`,'good','health');
   }else if(type==='wild'){
     if(!s.wild)return fail('지금은 방문한 야생 포켓몬이 없어요.');
-    if(args.accept){const p=addPokemon(s,s.wild.species,s.wild.biome);if(!p)return fail('빈 서식 공간이 필요해요. 부지를 확장하거나 환경 시설을 추가해주세요.');log(s,`야생 ${SPECIES[s.wild.species].name}를 새 식구로 맞이했어요.`,'good');}
-    else log(s,`야생 ${SPECIES[s.wild.species].name}를 자연으로 돌려보냈어요.`);
+    if(args.accept){const p=addPokemon(s,s.wild.species,s.wild.biome);if(!p)return fail('빈 서식 공간이 필요해요. 부지를 확장하거나 환경 시설을 추가해주세요.');log(s,`야생 ${SPECIES[s.wild.species].name}를 새 식구로 맞이했어요.`,'good','pokemon');}
+    else log(s,`야생 ${SPECIES[s.wild.species].name}를 자연으로 돌려보냈어요.`,'info','pokemon');
     s.wild=null;
   }else if(type==='ticket'){
     if(![20,40,60].includes(args.price))return fail('입장료는 20·40·60 중에서 선택해주세요.');
@@ -157,7 +159,7 @@ function spawnGuest(s){
   const valid=s.pokemon.filter(p=>!p.injured);if(!valid.length||s.guests.length>=18)return;
   if(random(s)>clamp(s.rating/100*40/s.ticketPrice+.15,.15,1))return;
   const free=random(s)<(has(s,'police')?0.015/facilityLevel(s,'police'):0.12);s.visitors++;
-  if(!free)earn(s,s.ticketPrice,'entry',3,4,'입장료');else log(s,'요금을 내지 않고 들어온 손님이 있어요. 경찰서가 범죄율을 낮춰줘요.','warn');
+  if(!free)earn(s,s.ticketPrice,'entry',3,4,'입장료');else log(s,'요금을 내지 않고 들어온 손님이 있어요.','warn','security');
   const target=pick(s,valid),b=bounds(s,target.biome),to={x:b.x+3,y:Math.min(b.y+4,Math.max(b.y+1,target.y))};
   s.guests.push({id:s.serial++,x:3,y:4,path:route(s,{x:3,y:4},to),step:0,phase:'walk',wait:0,species:target.species,plot:target.biome,paid:!free,offense:free?'trespass':null,color:Math.floor(random(s)*5)});
 }
@@ -168,7 +170,7 @@ function stepGuests(s){
     }else if(g.phase==='view'&&--g.wait<=0){
       if(g.paid&&s.pokemon.some(p=>p.species===g.species&&!p.injured)&&ecology(s,g.plot)>=70)earn(s,Math.max(1,Math.round((s.rating-50)/5)),'tips',g.x,g.y,'관람 만족');
       if(random(s)<0.4)capture(s,g.species);
-      if(random(s)<(has(s,'police')?0.005/facilityLevel(s,'police'):0.045)){const p=pick(s,s.pokemon.filter(p=>!p.injured));if(p){p.injured=true;g.offense='harm';log(s,`${SPECIES[p.species].name}가 손님의 장난으로 다쳤어요.`,'warn');}}
+      if(random(s)<(has(s,'police')?0.005/facilityLevel(s,'police'):0.045)){const p=pick(s,s.pokemon.filter(p=>!p.injured));if(p){p.injured=true;g.offense='harm';log(s,`${SPECIES[p.species].name}가 손님의 장난으로 다쳤어요.`,'warn','health');}}
       g.phase='exit';g.step=0;g.path=route(s,{x:g.x,y:g.y},{x:3,y:4});
     }
   }s.guests=s.guests.filter(g=>g.phase!=='gone');
@@ -176,41 +178,46 @@ function stepGuests(s){
 export function inviteWild(s,biome){
   if(s.wild||!s.wildEnabled||!s.owned.includes(biome)||ecology(s,biome)<70)return false;
   const candidates=Object.entries(SPECIES).filter(([,p])=>p.likes.includes(terrain(s,biome))&&(!p.rare||random(s)<0.04)).map(([id])=>Number(id));
-  s.wild={species:pick(s,candidates),biome,expires:s.time+40};log(s,`생태계에 이끌린 야생 ${SPECIES[s.wild.species].name}가 찾아왔어요. 입주 여부를 선택해주세요.`,'good');return true;
+  s.wild={species:pick(s,candidates),biome,expires:s.time+40};log(s,`야생 ${SPECIES[s.wild.species].name}가 찾아왔어요. 입주 여부를 선택해주세요.`,'good','pokemon');return true;
 }
-export function startRocket(s){if(s.rocket||!s.pokemon.length)return false;const plot=pick(s,s.owned),b=bounds(s,plot);s.rocket={started:s.time,deadline:s.time+20,x:b.x+6,y:b.y+1};log(s,'로켓단이 침입했어요! 20초 안에 대응하지 않으면 포켓몬을 훔쳐가요.','warn');return true;}
+export function startRocket(s){if(s.rocket||!s.pokemon.length)return false;const plot=pick(s,s.owned),b=bounds(s,plot);s.rocket={started:s.time,deadline:s.time+20,x:b.x+6,y:b.y+1};log(s,'로켓단 침입! 여경이 대응 중이에요. 20초 안에 처리하지 않으면 포켓몬을 훔쳐가요.','warn','security');return true;}
 function daily(s){
   const cost=s.pokemon.length*5+s.buildings.filter(b=>PUBLIC.includes(b.type)).length*15,paid=Math.min(s.money,cost);
   spend(s,paid);const foodNeed=Math.max(1,Math.ceil(s.pokemon.length/4));s.food=Math.max(0,s.food-foodNeed);
   let births=0;
   for(const b of s.owned){
     const ps=population(s,b),eco=ecology(s,b);
-    for(const p of ps){p.mood=clamp(p.mood+(eco>=70?8:-12),0,100);if(!p.injured&&p.mood<35&&random(s)<0.35){p.injured=true;log(s,`${SPECIES[p.species].name}가 불만과 환경 스트레스로 다쳤어요.`,'warn');}}
+    for(const p of ps){p.mood=clamp(p.mood+(eco>=70?8:-12),0,100);if(!p.injured&&p.mood<35&&random(s)<0.35){p.injured=true;log(s,`${SPECIES[p.species].name}가 불만과 환경 스트레스로 다쳤어요.`,'warn','health');}}
     for(const id of new Set(ps.map(p=>p.species))){
-      if(ps.filter(p=>p.species===id&&!p.injured).length>=2&&count(s,id)<6&&eco>=65&&s.food>=2&&population(s,b).length<capacity(s,b)){addPokemon(s,id,b);s.food-=2;births++;log(s,`${SPECIES[id].name}의 자연 번식으로 새 개체가 태어났어요.`,'good');}
+      if(ps.filter(p=>p.species===id&&!p.injured).length>=2&&count(s,id)<6&&eco>=65&&s.food>=2&&population(s,b).length<capacity(s,b)){addPokemon(s,id,b);s.food-=2;births++;log(s,`${SPECIES[id].name}의 자연 번식으로 새 개체가 태어났어요.`,'good','pokemon');}
     }
   }
-  s.lastReport={day:Math.floor(s.time/DAY),income:s.dayIncome,expenses:s.dayExpenses,cost:paid,births};log(s,`${Math.floor(s.time/DAY)}일차 결산 · 매출 +${s.dayIncome}, 유지비 −${paid}, 자연 번식 ${births}마리`);s.dayIncome=0;s.dayExpenses=0;
+  s.lastReport={day:Math.floor(s.time/DAY),income:s.dayIncome,expenses:s.dayExpenses,cost:paid,births};s.dayIncome=0;s.dayExpenses=0;
 }
 export function step(s,seconds=1){
   for(let i=0;i<seconds;i++){
+    const previousFood=s.food;
     s.time++;
+    trimSales(s);
     s.effects=s.effects.filter(e=>e.end>s.time);
     if(s.time%4===0)spawnGuest(s);stepGuests(s);
-    if(s.time%10===0)advanceEcosystem(s,(message,kind)=>log(s,message,kind));
+    if(s.time%10===0)advanceEcosystem(s,(message,kind)=>log(s,message,kind,'pokemon'));
     if(s.time%8===0)for(const p of s.pokemon.filter(p=>!p.injured&&!p.transport)){const b=bounds(s,p.biome);p.x=clamp(p.x+Math.floor(random(s)*3)-1,b.x+1,b.x+5);p.y=clamp(p.y+Math.floor(random(s)*3)-1,b.y+1,b.y+4);}
     if(s.egg&&has(s,'bill')){
       const id=s.egg.species,cost=SPECIES[id].fee;
-      s.eggWait=s.money<cost?'자금 부족':s.food<2?'먹이 부족':!findHome(s,id)?'서식 공간 부족':'';
-      if(!s.eggWait&&--s.egg.remaining<=0){addPokemon(s,id);spend(s,cost);s.food-=2;s.egg.remaining=facilityInterval(s,'bill');log(s,`${SPECIES[id].name} 알이 부화했어요. −${cost}, 먹이 −2`,'good');}
+      const previousWait=s.eggWait;s.eggWait=s.money<cost?'자금 부족':s.food<2?'먹이 부족':!findHome(s,id)?'서식 공간 부족':'';
+      if(s.eggWait&&s.eggWait!==previousWait)log(s,`${SPECIES[id].name} 알 생산 대기 · ${s.eggWait}`,'warn','ecology');
+      if(!s.eggWait&&--s.egg.remaining<=0){addPokemon(s,id);spend(s,cost);s.food-=2;s.egg.remaining=facilityInterval(s,'bill');log(s,`${SPECIES[id].name} 알이 부화했어요.`,'good','pokemon');}
     }
-    advanceExpedition(s,{rng:()=>random(s),notify:(message,kind)=>log(s,message,kind),receive:(id,level)=>{const p=addPokemon(s,id);if(!p)return false;p.level=level;s.explorations++;return true;}});
+    advanceExpedition(s,{rng:()=>random(s),notify:(message,kind)=>log(s,message,kind,'exploration'),receive:(id,level)=>{const p=addPokemon(s,id);if(!p)return false;p.level=level;s.explorations++;return true;}});
     if(s.time%75===0&&random(s)<0.65)startRocket(s);
-    advanceStaff(s,{rng:()=>random(s),notify:(message,kind)=>log(s,message,kind),earn});
-    if(s.rocket&&s.time>=s.rocket.deadline){const p=pick(s,s.pokemon.filter(p=>!p.transport));if(p){s.pokemon.splice(s.pokemon.indexOf(p),1);log(s,`로켓단이 ${SPECIES[p.species].name}를 훔쳐갔어요! 순찰 상황과 경찰서 업그레이드를 확인해주세요.`,'warn');}s.rocket=null;}
-    if(s.wild&&s.time>=s.wild.expires){log(s,`야생 ${SPECIES[s.wild.species].name}가 자연으로 돌아갔어요.`);s.wild=null;}
+    advanceStaff(s,{rng:()=>random(s),notify:(message,kind,category='health')=>log(s,message,kind,category),earn});
+    if(s.rocket&&s.time>=s.rocket.deadline){const p=pick(s,s.pokemon.filter(p=>!p.transport));if(p){s.pokemon.splice(s.pokemon.indexOf(p),1);log(s,`로켓단이 ${SPECIES[p.species].name}를 훔쳐갔어요! 순찰 상황과 경찰서 업그레이드를 확인해주세요.`,'warn','security');}s.rocket=null;}
+    if(s.wild&&s.time>=s.wild.expires){log(s,`야생 ${SPECIES[s.wild.species].name}가 자연으로 돌아갔어요.`,'info','pokemon');s.wild=null;}
     if(s.time%40===0&&random(s)<0.55)inviteWild(s,pick(s,s.owned));
     if(s.time%DAY===0)daily(s);
+    if(previousFood>0&&s.food===0)log(s,'먹이가 바닥났어요. 먹이를 보충해주세요.','warn','ecology');
+    else if(previousFood>=3&&s.food<3)log(s,'먹이가 얼마 남지 않았어요. 알 생산·번식에 쓸 먹이를 보충해주세요.','warn','ecology');
     const avg=s.owned.reduce((n,b)=>n+ecology(s,b),0)/s.owned.length;
     s.rating=Math.round(clamp(40+avg*.4+new Set(s.pokemon.filter(p=>!p.injured).map(p=>p.species)).size*3+s.pokemon.filter(p=>SPECIES[p.species].rare&&!p.injured).length*2,0,100));
     claimRewards(s);
@@ -246,18 +253,24 @@ function migrateV3(w){
   if(s.version!==3||!Array.isArray(s.pokemon))throw new Error('이전 탐사 정보를 읽을 수 없어요.');
   s.gear={boots:1,balls:1};s.items={lure:0,captureBall:0};s.explorationReport={met:null,result:'아직 결과가 없어요.',resultKind:'none'};for(const p of s.pokemon)p.level=Number.isInteger(p.level)?p.level:1;
   if(s.expedition){const old=s.expedition,e=createExpedition(old.biome,1);e.remaining=old.remaining;e.result=old.result;if(old.result!==null){e.phase='waiting';e.target=old.result;}s.expedition=e;}
-  s.version=VERSION;
- }w.version=VERSION;return w;
+  s.version=4;
+ }w.version=4;return w;
+}
+function migrateV4(w){
+ if(!Array.isArray(w.parks)||w.parks.length<1||w.parks.length>4)throw new Error('이전 저장 목록이 올바르지 않아요.');
+ for(const s of w.parks){if(s.version!==4||!Array.isArray(s.logs)||!Number.isSafeInteger(s.time))throw new Error('이전 사건 기록을 읽을 수 없어요.');s.incomeWindow={since:s.time,sales:[]};s.logs=s.logs.filter(e=>e&&typeof e.text==='string').map(e=>({...e,category:eventCategory(e)})).filter(e=>EVENT_TYPES[e.category]).slice(0,120);s.version=VERSION;}
+ w.version=VERSION;return w;
 }
 export function restore(text){
-  let w=JSON.parse(text);if(w?.version===1)w=migrateV1(w);if(w?.version===2)w=migrateV2(w);if(w?.version===3)w=migrateV3(w);if(w?.version!==VERSION||!Array.isArray(w.parks)||w.parks.length<1||w.parks.length>4)throw new Error('지원하지 않는 저장 데이터예요.');
+  let w=JSON.parse(text);if(w?.version===1)w=migrateV1(w);if(w?.version===2)w=migrateV2(w);if(w?.version===3)w=migrateV3(w);if(w?.version===4)w=migrateV4(w);if(w?.version!==VERSION||!Array.isArray(w.parks)||w.parks.length<1||w.parks.length>4)throw new Error('지원하지 않는 저장 데이터예요.');
   for(const s of w.parks){
     if(s.version!==VERSION||typeof s.id!=='string'||typeof s.name!=='string'||!BIOMES[s.background]||!Array.isArray(s.layout)||s.layout.length!==12||!s.layout.every((b,i)=>b==='plot-'+i)||!s.terrains||!Array.isArray(s.owned)||!s.owned.length||!s.owned.every(b=>s.layout.includes(b)&&BIOMES[s.terrains[b]])||new Set(s.owned).size!==s.owned.length)throw new Error('저장된 지도 정보가 올바르지 않아요.');
     for(const key of ['money','food','time','seed','serial','visitors','captures','revenue','rating','explorations'])if(!Number.isSafeInteger(s[key])||s[key]<0)throw new Error('저장된 수치가 올바르지 않아요.');
     if(![20,40,60].includes(s.ticketPrice)||!s.income||!['entry','tips','capture'].every(k=>Number.isSafeInteger(s.income[k])&&s.income[k]>=0)||![s.dayIncome,s.dayExpenses].every(n=>Number.isSafeInteger(n)&&n>=0))throw new Error('저장된 수익 정보가 올바르지 않아요.');
+    if(!s.incomeWindow||!Number.isSafeInteger(s.incomeWindow.since)||s.incomeWindow.since<0||s.incomeWindow.since>s.time||!Array.isArray(s.incomeWindow.sales)||s.incomeWindow.sales.length>61||!s.incomeWindow.sales.every((a,i,list)=>Number.isSafeInteger(a.time)&&a.time>=s.incomeWindow.since&&a.time<=s.time&&Number.isSafeInteger(a.amount)&&a.amount>0&&(!i||list[i-1].time<a.time)))throw new Error('최근 수입 기록이 올바르지 않아요.');
     if(s.lastSale!==null&&(!s.lastSale||typeof s.lastSale.label!=='string'||!Number.isSafeInteger(s.lastSale.amount)||s.lastSale.amount<0||!Number.isFinite(s.lastSale.time)))throw new Error('최근 결제 정보가 올바르지 않아요.');
     for(const key of ['pokemon','buildings','guests','logs','known','rewards'])if(!Array.isArray(s[key]))throw new Error('저장된 목록이 올바르지 않아요.');
-    if(!s.logs.every(l=>l&&Number.isFinite(l.time)&&typeof l.text==='string'&&['info','good','warn'].includes(l.kind))||!s.rewards.every(i=>Number.isInteger(i)&&i>=0&&i<MISSIONS.length)||new Set(s.rewards).size!==s.rewards.length)throw new Error('저장된 운영 기록이 올바르지 않아요.');
+    if(s.logs.length>120||!s.logs.every(l=>l&&Number.isFinite(l.time)&&typeof l.text==='string'&&['info','good','warn'].includes(l.kind)&&EVENT_TYPES[l.category])||!s.rewards.every(i=>Number.isInteger(i)&&i>=0&&i<MISSIONS.length)||new Set(s.rewards).size!==s.rewards.length)throw new Error('저장된 운영 기록이 올바르지 않아요.');
     if(!s.known.every(id=>SPECIES[id])||!s.pokemon.every(p=>SPECIES[p.species]&&s.owned.includes(p.biome)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isInteger(p.id)&&typeof p.injured==='boolean'&&Number.isFinite(p.mood)))throw new Error('저장된 포켓몬 정보가 올바르지 않아요.');
     if(s.egg&&(!SPECIES[s.egg.species]||!s.known.includes(s.egg.species)||!Number.isFinite(s.egg.remaining)))throw new Error('저장된 알 정보가 올바르지 않아요.');
     if(!s.gear||!['boots','balls'].every(k=>Number.isInteger(s.gear[k])&&s.gear[k]>=1&&s.gear[k]<=5)||!s.items||!['lure','captureBall'].every(k=>Number.isSafeInteger(s.items[k])&&s.items[k]>=0))throw new Error('탐사 장비·소모품 정보가 올바르지 않아요.');

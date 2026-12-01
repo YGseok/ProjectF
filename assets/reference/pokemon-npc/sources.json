@@ -1,0 +1,59 @@
+{
+  "provider": "pret/pokefirered",
+  "repository": "https://github.com/pret/pokefirered",
+  "retrieved": "2026-12-01",
+  "cellWidth": 16,
+  "cellHeight": 32,
+  "assets": [
+    {
+      "file": "boy.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/boy.png",
+      "sha256": "63a9921d07eadcc1abab04f5dd357a630a517a5df9edc2517a50ca0d58eabe6e"
+    },
+    {
+      "file": "camper.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/camper.png",
+      "sha256": "5f0b5173637324bf11260415b74100db4cda1fa5773241b8a1915590922c70e2"
+    },
+    {
+      "file": "lass.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/lass.png",
+      "sha256": "ac95c576fddcefda90842b49e7ea88de5a950f9ce4f0701843ff95ca5a367e83"
+    },
+    {
+      "file": "nurse.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/nurse.png",
+      "sha256": "bdc75f7b4711bd12c8949cef034233914fbdabe431d752761f538b6d5616a94b"
+    },
+    {
+      "file": "policeman.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/policeman.png",
+      "sha256": "af93d001d8776aff93cf96c555a44c77335489329acd1a5c6b9786ac815842a9"
+    },
+    {
+      "file": "red_normal.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/red_normal.png",
+      "sha256": "94eb37499a8bd663f47a0767c34b93569cf0c222a9906852943016e3a771054d"
+    },
+    {
+      "file": "rocket_m.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/rocket_m.png",
+      "sha256": "df9978edee318b6193fc85be4a88fa85202bbd6e689bb21e602c181dab3b6e12"
+    },
+    {
+      "file": "woman_1.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/woman_1.png",
+      "sha256": "cc6508fdb301902362bf094b11270acdb5fc98e99150503c96a81e0038ced77a"
+    },
+    {
+      "file": "woman_2.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/woman_2.png",
+      "sha256": "006b51ca958c2743e7d7d61a9f073d9d5c05f872727942a18269d9c943639359"
+    },
+    {
+      "file": "youngster.png",
+      "url": "https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/youngster.png",
+      "sha256": "86dfa7e28d76ce53d82085ced36f0c76bc35b715ef7975e25ad8699850a6e6e8"
+    }
+  ]
+}
